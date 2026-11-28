@@ -23,6 +23,13 @@ export default withMermaid(
       [
         'meta',
         {
+          name: 'google-site-verification',
+          content: 'vYe_KN_4ttea3nb5A3jkXvrJkbnn2GKhQtAV9q8V8bY'
+        }
+      ],
+      [
+        'meta',
+        {
           name: 'robots',
           content: 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1'
         }
