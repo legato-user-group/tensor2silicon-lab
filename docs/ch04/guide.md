@@ -1,3 +1,8 @@
+---
+title: "Chapter 04. xPU를 어떻게 비교할 것인가 — 15분 핵심 압축 교안"
+description: "Chapter 04 15분 핵심 요약(Core Digest): GPU, TPU, NPU/LPU 아키텍처 비교 기준 — 연산 유닛, 메모리 계층, 제어 모델 핵심 수식·비교표·손계산 예제·커널 코드 압축 정리 (집필: 이영빈 · yblee)"
+---
+
 <WeekNavBar :chapter="4" topic="xPU를 어떻게 비교할 것인가" :researchers="[{'id': 'mbsong', 'name': 'mbsong', 'label': 'mbsong (송무복)', 'badge': 'GPU vs TPU vs NPU 비교표'}, {'id': 'singon', 'name': 'singon', 'label': 'singon (김신곤)', 'badge': 'xPU 비교 기준 & 손계산'}, {'id': 'junpark', 'name': 'junpark', 'label': 'junpark (박준)', 'badge': '아키텍처 심층 리서치'}]" />
 
 # [핵심 압축 교안] xPU를 어떻게 비교할 것인가 — 사양표에서 워크로드 실측까지

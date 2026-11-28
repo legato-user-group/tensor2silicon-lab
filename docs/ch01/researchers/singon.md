@@ -1,3 +1,9 @@
+---
+title: "Chapter 01 심화 노트 (singon (김신곤)) — 다이어그램 & 스택 해부"
+description: "Tensor2Silicon Chapter 01 (모델에서 실리콘까지) 연구진 심화 분석: 풍부한 아키텍처 다이어그램을 바탕으로 모델 수식이 그래프 캡처(Dynamo/FX)와 컴파일러를 거쳐 실리콘 명령어로 내려가는 흐름을 시각화했습니다."
+researcherName: "singon (김신곤)"
+---
+
 <WeekNavBar :chapter="1" topic="모델에서 실리콘까지" :researchers="[{'id': 'mbsong', 'name': 'mbsong', 'label': 'mbsong (송무복)', 'badge': 'PyTorch·XLA·MAX 2부작'}, {'id': 'singon', 'name': 'singon', 'label': 'singon (김신곤)', 'badge': '다이어그램 & 스택 해부'}, {'id': 'junpark', 'name': 'junpark', 'label': 'junpark (박준)', 'badge': '실행 스택 핵심 요약'}, {'id': 'injokim', 'name': 'injokim', 'label': 'injokim (김인조)', 'badge': '인터랙티브 HTML & 슬라이드'}, {'id': 'jaehyeong', 'name': 'jaehyeong', 'label': 'jaehyeong (이재형)', 'badge': '컴파일 파이프라인 정리'}]" />
 
 > 🧑‍🔬 **연구진 심화 분석 노트** — 작성자: **singon (김신곤)** (`다이어그램 & 스택 해부`)

@@ -1697,7 +1697,21 @@ flowchart LR
 """
 
 
+def build_seo_frontmatter(title: str, description: str, extra=None) -> str:
+    lines = [
+        "---",
+        f"title: {json.dumps(title, ensure_ascii=False)}",
+        f"description: {json.dumps(description, ensure_ascii=False)}",
+    ]
+    if extra:
+        for k, v in extra.items():
+            lines.append(f"{k}: {json.dumps(v, ensure_ascii=False)}")
+    lines.append("---\n\n")
+    return "\n".join(lines)
+
+
 def generate_all():
+    SITE_URL = "https://legato-user-group.github.io/tensor2silicon-lab"
     DOCS_DIR.mkdir(parents=True, exist_ok=True)
     (DOCS_DIR / "intro").mkdir(parents=True, exist_ok=True)
 
@@ -1715,6 +1729,8 @@ def generate_all():
             '<html lang="ko">\n'
             "<head>\n"
             '  <meta charset="utf-8" />\n'
+            '  <meta name="robots" content="noindex, follow" />\n'
+            f'  <link rel="canonical" href="{SITE_URL}/ch0{target_ch}/" />\n'
             f'  <meta http-equiv="refresh" content="0; url=../ch0{target_ch}/" />\n'
             f"  <script>location.replace('../ch0{target_ch}/' + location.hash);</script>\n"
             f"  <title>Redirecting to Chapter 0{target_ch}...</title>\n"
@@ -1761,6 +1777,9 @@ def generate_all():
     # 1. Build Home Page (docs/index.md)
     index_md = """---
 layout: home
+title: "Tensor2Silicon: AI 모델에서 가속기 커널까지"
+titleTemplate: "실행 스택·Roofline·타일링·Triton·다단계 IR 기술 웹북 (집필: 이영빈)"
+description: "PyTorch·Transformer 수식 한 줄이 그래프(IR), 컴파일러(torch.compile, OpenXLA, MAX), 런타임을 거쳐 GPU·TPU·NPU 실리콘 명령어(Triton, TTIR, TTGIR, PTX, SASS)에 도달하기까지의 전 과정을 정량적 손계산과 커널 실습으로 완주하는 6장 완결 기술 웹북. 대표 저자: 이영빈(Youngbin Lee, yblee)."
 
 hero:
   name: "Tensor2Silicon"
@@ -1827,10 +1846,18 @@ features:
     (DOCS_DIR / "index.md").write_text(index_md, encoding="utf-8")
 
     # 2. Build Overview / Preface Page (docs/intro/overview.md)
-    overview_md = build_overview_markdown()
+    overview_fm = build_seo_frontmatter(
+        "책 소개 & AI 실행 스택 5대 계층 아키텍처",
+        "『Tensor2Silicon: AI 모델에서 가속기 커널까지』 서문 및 모델·그래프(IR)·컴파일러·런타임·실리콘 5대 실행 계층 프레임워크 안내 (집필: 이영빈 · yblee)"
+    )
+    overview_md = overview_fm + build_overview_markdown()
     (DOCS_DIR / "intro" / "overview.md").write_text(overview_md, encoding="utf-8")
 
     # 3. Build Authors & Researchers Archive Matrix (docs/intro/contributors.md)
+    contrib_fm = build_seo_frontmatter(
+        "대표 저자 이영빈(yblee) & 공동 연구진 소개",
+        "Tensor2Silicon 기술 웹북 대표 저자 이영빈(Youngbin Lee, yblee)과 공동 검증 연구진(송무복, 김신곤, 박준, 김인조, 이재형) 소개 및 장별 심화 노트 아카이브"
+    )
     contrib_lines = [
         "# ✍️ 대표 저자 & 연구진 소개\n",
         "**『Tensor2Silicon: AI 모델에서 가속기 커널까지』**는 **대표 저자 이영빈(`yblee`)이 직접 설계·집필한 전 6장 심화 본문 및 15분 핵심 압축 교안**을 중심축으로, 5인의 연구진이 하드웨어 실측·다이어그램·교차 검증 아티클을 더해 완성한 기술 웹북입니다.\n",
@@ -1881,7 +1908,9 @@ features:
             f"| {r_map.get('jaehyeong', '-')} |"
         )
 
-    (DOCS_DIR / "intro" / "contributors.md").write_text("\n".join(contrib_lines) + "\n", encoding="utf-8")
+    (DOCS_DIR / "intro" / "contributors.md").write_text(
+        contrib_fm + "\n".join(contrib_lines) + "\n", encoding="utf-8"
+    )
 
     # 4. Build Chapters (Chapter 01 ~ Chapter 06)
     for ch, meta in sorted(CHAPTERS_META.items()):
@@ -1895,6 +1924,10 @@ features:
         tldr_card_block = build_tldr_map_card(ch)
 
         # 4a. Main Chapter (docs/ch0X/index.md)
+        main_fm = build_seo_frontmatter(
+            f"Chapter 0{ch}. {meta['title']} — 심화 본문",
+            f"Chapter 0{ch} 심화 본문: {meta['subtitle']} · {meta['question']} (집필: 이영빈 · yblee)"
+        )
         main_raw = meta["main_src"].read_text(encoding="utf-8")
         if main_raw.lstrip().startswith("## "):
             main_raw = main_raw.lstrip()[1:]
@@ -1943,18 +1976,23 @@ features:
         if insert_match:
             pos = insert_match.start()
             main_final = (
-                nav_bar
+                main_fm
+                + nav_bar
                 + main_processed[:pos]
                 + "\n"
                 + synthesis_block
                 + main_processed[pos:]
             )
         else:
-            main_final = nav_bar + synthesis_block + main_processed
+            main_final = main_fm + nav_bar + synthesis_block + main_processed
 
         (ch_dir / "index.md").write_text(main_final, encoding="utf-8")
 
         # 4b. Core Digest / Chapter Summary & Calculation Exercises (docs/ch0X/guide.md)
+        guide_fm = build_seo_frontmatter(
+            f"Chapter 0{ch}. {meta['title']} — 15분 핵심 압축 교안",
+            f"Chapter 0{ch} 15분 핵심 요약(Core Digest): {meta['subtitle']} 핵심 수식·비교표·손계산 예제·커널 코드 압축 정리 (집필: 이영빈 · yblee)"
+        )
         if digest_file.exists():
             d_raw = sanitize_markdown_for_vitepress(digest_file.read_text(encoding="utf-8").lstrip(), ch_num=ch)
             d_with_byline = re.sub(
@@ -1963,9 +2001,9 @@ features:
                 d_raw,
                 count=1
             )
-            (ch_dir / "guide.md").write_text(nav_bar + d_with_byline, encoding="utf-8")
+            (ch_dir / "guide.md").write_text(guide_fm + nav_bar + d_with_byline, encoding="utf-8")
         else:
-            guide_parts = [nav_bar, author_byline_guide]
+            guide_parts = [guide_fm, nav_bar, author_byline_guide]
             if meta["guide_src"] and meta["guide_src"].exists():
                 g_raw = meta["guide_src"].read_text(encoding="utf-8")
                 if g_raw.lstrip().startswith("## "):
@@ -1983,7 +2021,13 @@ features:
 
         # 4c. Researcher Deep-Dive Notes (docs/ch0X/researchers/<id>.md)
         for r in meta["researchers"]:
+            res_fm = build_seo_frontmatter(
+                f"Chapter 0{ch} 심화 노트 ({r['name']}) — {r['badge']}",
+                f"Tensor2Silicon Chapter 0{ch} ({meta['title']}) 연구진 심화 분석: {r['summary']}",
+                extra={"researcherName": r["name"]}
+            )
             r_parts = [
+                res_fm,
                 nav_bar,
                 f'> 🧑‍🔬 **연구진 심화 분석 노트** — 작성자: **{r["name"]}** (`{r["badge"]}`)\n>\n'
                 f'> 💡 **핵심 기여 요약**: {r["summary"]}\n\n---\n\n'

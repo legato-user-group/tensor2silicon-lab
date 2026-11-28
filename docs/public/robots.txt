@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://legato-user-group.github.io/tensor2silicon-lab/sitemap.xml

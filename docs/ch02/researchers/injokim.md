@@ -1,3 +1,9 @@
+---
+title: "Chapter 02 심화 노트 (injokim (김인조)) — 수식 모델링 & 정량 분석"
+description: "Tensor2Silicon Chapter 02 (커널의 시간은 어디에서 소비되는가) 연구진 심화 분석: 커널 실행 시간 분해 모델(Launch Overhead, Compute Time, Memory Time)과 실효 대역폭(Effective Bandwidth) 수식을 체계적으로 정립했습니다."
+researcherName: "injokim (김인조)"
+---
+
 <WeekNavBar :chapter="2" topic="커널의 시간은 어디에서 소비되는가" :researchers="[{'id': 'mbsong', 'name': 'mbsong', 'label': 'mbsong (송무복)', 'badge': 'GPU·TPU 메모리 계층 비교'}, {'id': 'singon', 'name': 'singon', 'label': 'singon (김신곤)', 'badge': '손계산 & 병목 판별'}, {'id': 'junpark', 'name': 'junpark', 'label': 'junpark (박준)', 'badge': 'SRAM vs DRAM 물리 구조'}, {'id': 'injokim', 'name': 'injokim', 'label': 'injokim (김인조)', 'badge': '수식 모델링 & 정량 분석'}, {'id': 'jaehyeong', 'name': 'jaehyeong', 'label': 'jaehyeong (이재형)', 'badge': '메모리 계층 & 실전 예제'}]" />
 
 > 🧑‍🔬 **연구진 심화 분석 노트** — 작성자: **injokim (김인조)** (`수식 모델링 & 정량 분석`)

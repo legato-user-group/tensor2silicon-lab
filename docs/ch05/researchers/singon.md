@@ -1,3 +1,9 @@
+---
+title: "Chapter 05 심화 노트 (singon (김신곤)) — RTX 4070 실측 & 벤치마크"
+description: "Tensor2Silicon Chapter 05 (Python에서 Triton 커널로) 연구진 심화 분석: RTX 4070에서 Naive Softmax, PyTorch 내장 Softmax, Triton Fused Softmax의 실행 시간과 실효 대역폭을 직접 측정·검증했습니다."
+researcherName: "singon (김신곤)"
+---
+
 <WeekNavBar :chapter="5" topic="Python에서 Triton 커널로" :researchers="[{'id': 'mbsong', 'name': 'mbsong', 'label': 'mbsong (송무복)', 'badge': 'Vector Add & Fused Softmax'}, {'id': 'singon', 'name': 'singon', 'label': 'singon (김신곤)', 'badge': 'RTX 4070 실측 & 벤치마크'}, {'id': 'junpark', 'name': 'junpark', 'label': 'junpark (박준)', 'badge': 'Online Softmax & IR 분석'}, {'id': 'kiminjo', 'name': 'injokim', 'label': 'injokim (김인조)', 'badge': '블록 포인터 & 마스킹 정밀 해부'}, {'id': 'jaehyeong', 'name': 'jaehyeong', 'label': 'jaehyeong (이재형)', 'badge': 'Triton 프로그래밍 핵심 요약'}]" />
 
 > 🧑‍🔬 **연구진 심화 분석 노트** — 작성자: **singon (김신곤)** (`RTX 4070 실측 & 벤치마크`)

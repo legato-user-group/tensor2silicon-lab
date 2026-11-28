@@ -1,3 +1,9 @@
+---
+title: "Chapter 05 심화 노트 (jaehyeong (이재형)) — Triton 프로그래밍 핵심 요약"
+description: "Tensor2Silicon Chapter 05 (Python에서 Triton 커널로) 연구진 심화 분석: SPMD 프로그램 인스턴스(program_id) 개념과 블록 단위 로드/스토어, 커널 퓨전의 핵심 패턴을 직관적으로 요약했습니다."
+researcherName: "jaehyeong (이재형)"
+---
+
 <WeekNavBar :chapter="5" topic="Python에서 Triton 커널로" :researchers="[{'id': 'mbsong', 'name': 'mbsong', 'label': 'mbsong (송무복)', 'badge': 'Vector Add & Fused Softmax'}, {'id': 'singon', 'name': 'singon', 'label': 'singon (김신곤)', 'badge': 'RTX 4070 실측 & 벤치마크'}, {'id': 'junpark', 'name': 'junpark', 'label': 'junpark (박준)', 'badge': 'Online Softmax & IR 분석'}, {'id': 'kiminjo', 'name': 'injokim', 'label': 'injokim (김인조)', 'badge': '블록 포인터 & 마스킹 정밀 해부'}, {'id': 'jaehyeong', 'name': 'jaehyeong', 'label': 'jaehyeong (이재형)', 'badge': 'Triton 프로그래밍 핵심 요약'}]" />
 
 > 🧑‍🔬 **연구진 심화 분석 노트** — 작성자: **jaehyeong (이재형)** (`Triton 프로그래밍 핵심 요약`)

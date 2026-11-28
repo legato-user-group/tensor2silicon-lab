@@ -1,3 +1,9 @@
+---
+title: "Chapter 01 심화 노트 (junpark (박준)) — 실행 스택 핵심 요약"
+description: "Tensor2Silicon Chapter 01 (모델에서 실리콘까지) 연구진 심화 분석: Python 바이트코드 변환(TorchDynamo)과 GPU 하드웨어 계층 구조의 연결 고리를 핵심 도식 중심으로 압축 정리했습니다."
+researcherName: "junpark (박준)"
+---
+
 <WeekNavBar :chapter="1" topic="모델에서 실리콘까지" :researchers="[{'id': 'mbsong', 'name': 'mbsong', 'label': 'mbsong (송무복)', 'badge': 'PyTorch·XLA·MAX 2부작'}, {'id': 'singon', 'name': 'singon', 'label': 'singon (김신곤)', 'badge': '다이어그램 & 스택 해부'}, {'id': 'junpark', 'name': 'junpark', 'label': 'junpark (박준)', 'badge': '실행 스택 핵심 요약'}, {'id': 'injokim', 'name': 'injokim', 'label': 'injokim (김인조)', 'badge': '인터랙티브 HTML & 슬라이드'}, {'id': 'jaehyeong', 'name': 'jaehyeong', 'label': 'jaehyeong (이재형)', 'badge': '컴파일 파이프라인 정리'}]" />
 
 > 🧑‍🔬 **연구진 심화 분석 노트** — 작성자: **junpark (박준)** (`실행 스택 핵심 요약`)

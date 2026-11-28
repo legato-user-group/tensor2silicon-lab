@@ -2,14 +2,155 @@ import { defineConfig } from 'vitepress'
 import { withMermaid } from 'vitepress-plugin-mermaid'
 
 const base = process.env.VITEPRESS_BASE || '/'
+const SITE_URL = 'https://legato-user-group.github.io/tensor2silicon-lab'
+const OG_IMAGE =
+  'https://resources-public-prd.modulabs.co.kr/home-section/asset-lab/ccdb66da-1c92-477a-becf-723348c577d5.png'
 
 export default withMermaid(
   defineConfig({
     base,
     lang: 'ko-KR',
     title: 'Tensor2Silicon',
-    description: 'AI 모델에서 가속기 커널까지 — From Tensor to Silicon 기술 웹북 (집필: 이영빈)',
+    description:
+      'AI 모델에서 가속기 커널까지 — 실행 스택·Roofline·타일링·Triton·다단계 IR 기술 웹북 (집필: 이영빈 · yblee)',
     ignoreDeadLinks: true,
+
+    sitemap: {
+      hostname: `${SITE_URL}/`
+    },
+
+    head: [
+      [
+        'meta',
+        {
+          name: 'robots',
+          content: 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1'
+        }
+      ],
+      ['meta', { name: 'author', content: '이영빈 (Youngbin Lee, yblee)' }],
+      [
+        'meta',
+        {
+          name: 'keywords',
+          content:
+            'Tensor2Silicon, T2S Lab, 이영빈, Youngbin Lee, yblee, 모두의연구소, AI 모델에서 가속기 커널까지, AI 가속기, GPU 커널, Triton, Roofline, Tiling, 산술 강도, Arithmetic Intensity, torch.compile, TorchInductor, JAX, OpenXLA, StableHLO, Modular MAX, Mojo, MLIR, TTIR, TTGIR, PTX, SASS, NPU, TPU, Legato IR'
+        }
+      ],
+      ['meta', { property: 'og:site_name', content: 'Tensor2Silicon: AI 모델에서 가속기 커널까지' }],
+      ['meta', { property: 'og:locale', content: 'ko_KR' }],
+      ['meta', { property: 'og:image', content: OG_IMAGE }],
+      ['meta', { name: 'twitter:card', content: 'summary_large_image' }],
+      ['meta', { name: 'twitter:image', content: OG_IMAGE }]
+    ],
+
+    transformHead({ pageData }) {
+      const rel = pageData.relativePath || ''
+      const isHome = rel === 'index.md'
+      let subPath = ''
+      if (!isHome) {
+        if (rel.endsWith('/index.md')) {
+          subPath = rel.slice(0, -'index.md'.length)
+        } else {
+          subPath = rel.replace(/\.md$/, '.html')
+        }
+      }
+      const canonicalUrl = `${SITE_URL}/${subPath}`
+
+      const rawTitle = pageData.frontmatter.title || pageData.title || 'Tensor2Silicon'
+      const pageTitle = isHome
+        ? 'Tensor2Silicon: AI 모델에서 가속기 커널까지 (집필: 이영빈)'
+        : `${rawTitle} | Tensor2Silicon`
+      const pageDesc =
+        pageData.frontmatter.description ||
+        pageData.description ||
+        'AI 모델에서 가속기 커널까지 — 실행 스택·Roofline·타일링·Triton·다단계 IR 기술 웹북 (집필: 이영빈 · yblee)'
+
+      const authorEntity = pageData.frontmatter.researcherName
+        ? {
+            '@type': 'Person',
+            name: String(pageData.frontmatter.researcherName)
+          }
+        : {
+            '@type': 'Person',
+            name: '이영빈 (Youngbin Lee)',
+            alternateName: ['Youngbin Lee', 'yblee', '이영빈'],
+            url: 'https://github.com/yblee110'
+          }
+
+      const jsonLd = isHome
+        ? {
+            '@context': 'https://schema.org',
+            '@graph': [
+              {
+                '@type': 'WebSite',
+                '@id': `${SITE_URL}/#website`,
+                name: 'Tensor2Silicon: AI 모델에서 가속기 커널까지',
+                alternateName: ['Tensor2Silicon', 'T2S Lab', 'From Tensor to Silicon'],
+                url: `${SITE_URL}/`,
+                inLanguage: 'ko-KR'
+              },
+              {
+                '@type': 'Book',
+                '@id': `${SITE_URL}/#book`,
+                name: 'Tensor2Silicon: AI 모델에서 가속기 커널까지',
+                alternateName: 'From Tensor to Silicon',
+                description: pageDesc,
+                url: `${SITE_URL}/`,
+                inLanguage: 'ko-KR',
+                bookFormat: 'https://schema.org/EBook',
+                license: 'https://www.apache.org/licenses/LICENSE-2.0',
+                image: OG_IMAGE,
+                author: authorEntity,
+                publisher: {
+                  '@type': 'Organization',
+                  name: 'Legato User Group & ModuLabs',
+                  url: 'https://github.com/legato-user-group/tensor2silicon-lab'
+                },
+                about: [
+                  'AI Accelerators',
+                  'GPU Kernel Optimization',
+                  'Triton',
+                  'Roofline Model',
+                  'MLIR Compiler',
+                  'PyTorch torch.compile',
+                  'OpenXLA'
+                ]
+              }
+            ]
+          }
+        : {
+            '@context': 'https://schema.org',
+            '@type': 'TechArticle',
+            headline: pageTitle,
+            description: pageDesc,
+            url: canonicalUrl,
+            mainEntityOfPage: canonicalUrl,
+            inLanguage: 'ko-KR',
+            image: OG_IMAGE,
+            author: authorEntity,
+            isPartOf: {
+              '@type': 'Book',
+              name: 'Tensor2Silicon: AI 모델에서 가속기 커널까지',
+              url: `${SITE_URL}/`
+            },
+            publisher: {
+              '@type': 'Organization',
+              name: 'Legato User Group & ModuLabs',
+              url: 'https://github.com/legato-user-group/tensor2silicon-lab'
+            }
+          }
+
+      return [
+        ['link', { rel: 'canonical', href: canonicalUrl }],
+        ['meta', { property: 'og:type', content: isHome ? 'book' : 'article' }],
+        ['meta', { property: 'og:title', content: pageTitle }],
+        ['meta', { property: 'og:description', content: pageDesc }],
+        ['meta', { property: 'og:url', content: canonicalUrl }],
+        ['meta', { name: 'twitter:title', content: pageTitle }],
+        ['meta', { name: 'twitter:description', content: pageDesc }],
+        ['script', { type: 'application/ld+json' }, JSON.stringify(jsonLd)]
+      ]
+    },
 
     markdown: {
       math: true,

@@ -1,5 +1,8 @@
 ---
 layout: home
+title: "Tensor2Silicon: AI 모델에서 가속기 커널까지"
+titleTemplate: "실행 스택·Roofline·타일링·Triton·다단계 IR 기술 웹북 (집필: 이영빈)"
+description: "PyTorch·Transformer 수식 한 줄이 그래프(IR), 컴파일러(torch.compile, OpenXLA, MAX), 런타임을 거쳐 GPU·TPU·NPU 실리콘 명령어(Triton, TTIR, TTGIR, PTX, SASS)에 도달하기까지의 전 과정을 정량적 손계산과 커널 실습으로 완주하는 6장 완결 기술 웹북. 대표 저자: 이영빈(Youngbin Lee, yblee)."
 
 hero:
   name: "Tensor2Silicon"

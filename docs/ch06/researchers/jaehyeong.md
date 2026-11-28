@@ -1,3 +1,9 @@
+---
+title: "Chapter 06 심화 노트 (jaehyeong (이재형)) — 핵심 코드 & 컴파일 단계 요약"
+description: "Tensor2Silicon Chapter 06 (Tiled MatMul과 컴파일 과정) 연구진 심화 분석: 프로그램 ID의 2차원 타일 좌표 매핑, K축 포인터 전진, 오토튜닝 메타파라미터와 다단계 IR의 핵심 역할을 깔끔하게 정리했습니다."
+researcherName: "jaehyeong (이재형)"
+---
+
 <WeekNavBar :chapter="6" topic="Tiled MatMul과 컴파일 과정" :researchers="[{'id': 'mbsong', 'name': 'mbsong', 'label': 'mbsong (송무복)', 'badge': 'NVIDIA A100 IR·SASS 실측'}, {'id': 'junpark', 'name': 'junpark', 'label': 'junpark (박준)', 'badge': 'RTX 5090 (sm_120) 실측 해부'}, {'id': 'singon', 'name': 'singon', 'label': 'singon (김신곤)', 'badge': 'L2 그룹핑 손계산 & IR 대응표'}, {'id': 'injokim', 'name': 'injokim', 'label': 'injokim (김인조)', 'badge': '알고리즘 & MLIR 하향 변환 종합'}, {'id': 'jaehyeong', 'name': 'jaehyeong', 'label': 'jaehyeong (이재형)', 'badge': '핵심 코드 & 컴파일 단계 요약'}]" />
 
 > 🧑‍🔬 **연구진 심화 분석 노트** — 작성자: **jaehyeong (이재형)** (`핵심 코드 & 컴파일 단계 요약`)

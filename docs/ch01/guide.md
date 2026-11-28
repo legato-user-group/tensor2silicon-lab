@@ -1,3 +1,8 @@
+---
+title: "Chapter 01. 모델에서 실리콘까지 — 15분 핵심 압축 교안"
+description: "Chapter 01 15분 핵심 요약(Core Digest): AI 실행 스택 5대 계층 해부 — PyTorch, JAX·OpenXLA, Modular MAX·Mojo, Triton 핵심 수식·비교표·손계산 예제·커널 코드 압축 정리 (집필: 이영빈 · yblee)"
+---
+
 <WeekNavBar :chapter="1" topic="모델에서 실리콘까지" :researchers="[{'id': 'mbsong', 'name': 'mbsong', 'label': 'mbsong (송무복)', 'badge': 'PyTorch·XLA·MAX 2부작'}, {'id': 'singon', 'name': 'singon', 'label': 'singon (김신곤)', 'badge': '다이어그램 & 스택 해부'}, {'id': 'junpark', 'name': 'junpark', 'label': 'junpark (박준)', 'badge': '실행 스택 핵심 요약'}, {'id': 'injokim', 'name': 'injokim', 'label': 'injokim (김인조)', 'badge': '인터랙티브 HTML & 슬라이드'}, {'id': 'jaehyeong', 'name': 'jaehyeong', 'label': 'jaehyeong (이재형)', 'badge': '컴파일 파이프라인 정리'}]" />
 
 # [핵심 압축 교안] 모델에서 실리콘까지 — AI 실행 스택 5대 계층 해부

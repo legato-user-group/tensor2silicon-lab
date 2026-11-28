@@ -1,3 +1,9 @@
+---
+title: "Chapter 04 심화 노트 (singon (김신곤)) — xPU 비교 기준 & 손계산"
+description: "Tensor2Silicon Chapter 04 (xPU를 어떻게 비교할 것인가) 연구진 심화 분석: 스펙시트의 피크 TFLOPs 숫자에 속지 않고 실제 워크로드(Prefill vs Decode)와 산술 강도로 xPU를 공정하게 비교하는 방법을 정리했습니다."
+researcherName: "singon (김신곤)"
+---
+
 <WeekNavBar :chapter="4" topic="xPU를 어떻게 비교할 것인가" :researchers="[{'id': 'mbsong', 'name': 'mbsong', 'label': 'mbsong (송무복)', 'badge': 'GPU vs TPU vs NPU 비교표'}, {'id': 'singon', 'name': 'singon', 'label': 'singon (김신곤)', 'badge': 'xPU 비교 기준 & 손계산'}, {'id': 'junpark', 'name': 'junpark', 'label': 'junpark (박준)', 'badge': '아키텍처 심층 리서치'}]" />
 
 > 🧑‍🔬 **연구진 심화 분석 노트** — 작성자: **singon (김신곤)** (`xPU 비교 기준 & 손계산`)

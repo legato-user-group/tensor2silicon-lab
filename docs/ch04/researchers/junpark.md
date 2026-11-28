@@ -1,3 +1,9 @@
+---
+title: "Chapter 04 심화 노트 (junpark (박준)) — 아키텍처 심층 리서치"
+description: "Tensor2Silicon Chapter 04 (xPU를 어떻게 비교할 것인가) 연구진 심화 분석: GPU 워프 스케줄러, TPU MXU 시스톨릭 데이터 흐름, LPU/NPU의 결정론적 실행 구조를 하드웨어 마이크로아키텍처 관점에서 분석했습니다."
+researcherName: "junpark (박준)"
+---
+
 <WeekNavBar :chapter="4" topic="xPU를 어떻게 비교할 것인가" :researchers="[{'id': 'mbsong', 'name': 'mbsong', 'label': 'mbsong (송무복)', 'badge': 'GPU vs TPU vs NPU 비교표'}, {'id': 'singon', 'name': 'singon', 'label': 'singon (김신곤)', 'badge': 'xPU 비교 기준 & 손계산'}, {'id': 'junpark', 'name': 'junpark', 'label': 'junpark (박준)', 'badge': '아키텍처 심층 리서치'}]" />
 
 > 🧑‍🔬 **연구진 심화 분석 노트** — 작성자: **junpark (박준)** (`아키텍처 심층 리서치`)

@@ -1,3 +1,8 @@
+---
+title: "Chapter 02. 커널의 시간은 어디에서 소비되는가 — 15분 핵심 압축 교안"
+description: "Chapter 02 15분 핵심 요약(Core Digest): 연산 시간 vs 메모리 이동 시간, HBM 대역폭, Vector Add와 Kernel Fusion 핵심 수식·비교표·손계산 예제·커널 코드 압축 정리 (집필: 이영빈 · yblee)"
+---
+
 <WeekNavBar :chapter="2" topic="커널의 시간은 어디에서 소비되는가" :researchers="[{'id': 'mbsong', 'name': 'mbsong', 'label': 'mbsong (송무복)', 'badge': 'GPU·TPU 메모리 계층 비교'}, {'id': 'singon', 'name': 'singon', 'label': 'singon (김신곤)', 'badge': '손계산 & 병목 판별'}, {'id': 'junpark', 'name': 'junpark', 'label': 'junpark (박준)', 'badge': 'SRAM vs DRAM 물리 구조'}, {'id': 'injokim', 'name': 'injokim', 'label': 'injokim (김인조)', 'badge': '수식 모델링 & 정량 분석'}, {'id': 'jaehyeong', 'name': 'jaehyeong', 'label': 'jaehyeong (이재형)', 'badge': '메모리 계층 & 실전 예제'}]" />
 
 # [핵심 압축 교안] 커널의 시간은 어디에서 소비되는가 — 연산 vs 메모리 병목

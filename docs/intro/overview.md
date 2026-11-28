@@ -1,3 +1,8 @@
+---
+title: "책 소개 & AI 실행 스택 5대 계층 아키텍처"
+description: "『Tensor2Silicon: AI 모델에서 가속기 커널까지』 서문 및 모델·그래프(IR)·컴파일러·런타임·실리콘 5대 실행 계층 프레임워크 안내 (집필: 이영빈 · yblee)"
+---
+
 <div align="center">
 
 <img src="https://resources-public-prd.modulabs.co.kr/home-section/asset-lab/ccdb66da-1c92-477a-becf-723348c577d5.png" alt="Tensor2Silicon Banner" width="100%" style="border-radius: 12px; margin-bottom: 16px;" />
