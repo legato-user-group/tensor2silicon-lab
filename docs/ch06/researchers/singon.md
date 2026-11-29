@@ -1,10 +1,14 @@
 ---
-title: "Chapter 06 심화 노트 (singon (김신곤)) — L2 그룹핑 손계산 & IR 대응표"
-description: "Tensor2Silicon Chapter 06 (Tiled MatMul과 컴파일 과정) 연구진 심화 분석: Row-major 순서와 Grouped Ordering(GROUP_SIZE_M)의 L2 캐시 적중 차이를 손계산으로 증명하고, Python 코드와 각 IR 단계를 1:1로 대응시켰습니다."
+title: "Ch.06 L2 그룹핑 손계산 & IR 대응표 — 김신곤(singon) 심화 노트"
+description: "Ch.06 Tiled MatMul과 컴파일 과정 연구진 실측·심화 노트 (김신곤(singon)): Row-major 순서와 Grouped Ordering(GROUP_SIZE_M)의 L2 캐시 적중 차이를 손계산으로 증명하고, Python 코드와 각 IR 단계를 1:1..."
 researcherName: "singon (김신곤)"
+chapterNum: 6
+trackType: "researcher"
 ---
 
 <WeekNavBar :chapter="6" topic="Tiled MatMul과 컴파일 과정" :researchers="[{'id': 'mbsong', 'name': 'mbsong', 'label': 'mbsong (송무복)', 'badge': 'NVIDIA A100 IR·SASS 실측'}, {'id': 'junpark', 'name': 'junpark', 'label': 'junpark (박준)', 'badge': 'RTX 5090 (sm_120) 실측 해부'}, {'id': 'singon', 'name': 'singon', 'label': 'singon (김신곤)', 'badge': 'L2 그룹핑 손계산 & IR 대응표'}, {'id': 'injokim', 'name': 'injokim', 'label': 'injokim (김인조)', 'badge': '알고리즘 & MLIR 하향 변환 종합'}, {'id': 'jaehyeong', 'name': 'jaehyeong', 'label': 'jaehyeong (이재형)', 'badge': '핵심 코드 & 컴파일 단계 요약'}]" />
+
+# Chapter 06 심화 노트: L2 그룹핑 손계산 & IR 대응표 (김신곤(singon))
 
 > 🧑‍🔬 **연구진 심화 분석 노트** — 작성자: **singon (김신곤)** (`L2 그룹핑 손계산 & IR 대응표`)
 >
@@ -12,7 +16,7 @@ researcherName: "singon (김신곤)"
 
 ---
 
-### Tiled MatMul과 컴파일 과정 — 2차원 타일 재사용에서 GPU 기계어까지
+## Tiled MatMul과 컴파일 과정 — 2차원 타일 재사용에서 GPU 기계어까지
 
 > **핵심 질문**  
 > Python으로 작성한 2차원 Tiled MatMul 커널은 어떻게 타일 단위로 데이터를 재사용하며, 어떤 컴파일 단계를 거쳐 GPU 기계어로 바뀔까?

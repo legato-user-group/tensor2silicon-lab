@@ -1,10 +1,14 @@
 ---
-title: "Chapter 02 심화 노트 (junpark (박준)) — SRAM vs DRAM 물리 구조"
-description: "Tensor2Silicon Chapter 02 (커널의 시간은 어디에서 소비되는가) 연구진 심화 분석: 왜 온칩 SRAM은 빠르고 작으며 오프칩 DRAM(HBM)은 크고 느린지 6T SRAM 셀과 1T1C DRAM 뱅크의 물리적 회로 구조부터 명쾌하게 설명했습니다."
+title: "Ch.02 SRAM vs DRAM 물리 구조 — 박준(junpark) 심화 노트"
+description: "Ch.02 커널의 시간은 어디에서 소비되는가 연구진 실측·심화 노트 (박준(junpark)): 왜 온칩 SRAM은 빠르고 작으며 오프칩 DRAM(HBM)은 크고 느린지 6T SRAM 셀과 1T1C DRAM 뱅크의 물리적 회로 구조부터 명쾌하게 설명했습니다."
 researcherName: "junpark (박준)"
+chapterNum: 2
+trackType: "researcher"
 ---
 
 <WeekNavBar :chapter="2" topic="커널의 시간은 어디에서 소비되는가" :researchers="[{'id': 'mbsong', 'name': 'mbsong', 'label': 'mbsong (송무복)', 'badge': 'GPU·TPU 메모리 계층 비교'}, {'id': 'singon', 'name': 'singon', 'label': 'singon (김신곤)', 'badge': '손계산 & 병목 판별'}, {'id': 'junpark', 'name': 'junpark', 'label': 'junpark (박준)', 'badge': 'SRAM vs DRAM 물리 구조'}, {'id': 'injokim', 'name': 'injokim', 'label': 'injokim (김인조)', 'badge': '수식 모델링 & 정량 분석'}, {'id': 'jaehyeong', 'name': 'jaehyeong', 'label': 'jaehyeong (이재형)', 'badge': '메모리 계층 & 실전 예제'}]" />
+
+# Chapter 02 심화 노트: SRAM vs DRAM 물리 구조 (박준(junpark))
 
 > 🧑‍🔬 **연구진 심화 분석 노트** — 작성자: **junpark (박준)** (`SRAM vs DRAM 물리 구조`)
 >
@@ -12,7 +16,7 @@ researcherName: "junpark (박준)"
 
 ---
 
-# 2장 정리: 커널의 시간은 어디에서 소비되는가
+## 2장 정리: 커널의 시간은 어디에서 소비되는가
 
 ## 1. 실행시간을 추정하는 모델
 

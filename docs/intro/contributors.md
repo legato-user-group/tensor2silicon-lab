@@ -32,11 +32,11 @@ description: "Tensor2Silicon 기술 웹북 대표 저자 이영빈(Youngbin Lee,
 
 | 프로필 | 이름 (핸들) | 주요 연구 기여 및 하드웨어 실측 분야 | GitHub |
 | :---: | :--- | :--- | :---: |
-| <img src="https://github.com/Jake-Song.png" width="56" style="border-radius:50%" /> | **송무복 (`mbsong`)** | 🔬 A100 실측 IR 아티팩트 구축 · GPU/TPU 아키텍처 심층 비교 | [@Jake-Song](https://github.com/Jake-Song) |
-| <img src="https://github.com/SinGonKim.png" width="56" style="border-radius:50%" /> | **김신곤 (`singon`)** | 🧮 정량적 손계산 해설 · 아키텍처 시각화 & RTX 4070 실측 | [@SinGonKim](https://github.com/SinGonKim) |
-| <img src="https://github.com/currybab.png" width="56" style="border-radius:50%" /> | **박준 (`junpark`)** | 🔥 RTX 5090 (`sm_120`) PTX 실측 · 하드웨어 물리 계층 해부 | [@currybab](https://github.com/currybab) |
-| <img src="https://github.com/Kiminjo.png" width="56" style="border-radius:50%" /> | **김인조 (`injokim`)** | 🖥️ 인터랙티브 HTML 시각화 제작 · 수식 유도 & MLIR 파이프라인 정리 | [@Kiminjo](https://github.com/Kiminjo) |
-| <img src="https://github.com/eloqlo.png" width="56" style="border-radius:50%" /> | **이재형 (`jaehyeong`)** | 📐 핵심 개념 요약 · 컴파일 파이프라인 & 타일링 구조 정리 | [@eloqlo](https://github.com/eloqlo) |
+| <img src="https://github.com/Jake-Song.png" alt="송무복 (mbsong) 프로필" width="56" style="border-radius:50%" /> | **송무복 (`mbsong`)** | 🔬 A100 실측 IR 아티팩트 구축 · GPU/TPU 아키텍처 심층 비교 | [@Jake-Song](https://github.com/Jake-Song) |
+| <img src="https://github.com/SinGonKim.png" alt="김신곤 (singon) 프로필" width="56" style="border-radius:50%" /> | **김신곤 (`singon`)** | 🧮 정량적 손계산 해설 · 아키텍처 시각화 & RTX 4070 실측 | [@SinGonKim](https://github.com/SinGonKim) |
+| <img src="https://github.com/currybab.png" alt="박준 (junpark) 프로필" width="56" style="border-radius:50%" /> | **박준 (`junpark`)** | 🔥 RTX 5090 (`sm_120`) PTX 실측 · 하드웨어 물리 계층 해부 | [@currybab](https://github.com/currybab) |
+| <img src="https://github.com/Kiminjo.png" alt="김인조 (injokim) 프로필" width="56" style="border-radius:50%" /> | **김인조 (`injokim`)** | 🖥️ 인터랙티브 HTML 시각화 제작 · 수식 유도 & MLIR 파이프라인 정리 | [@Kiminjo](https://github.com/Kiminjo) |
+| <img src="https://github.com/eloqlo.png" alt="이재형 (jaehyeong) 프로필" width="56" style="border-radius:50%" /> | **이재형 (`jaehyeong`)** | 📐 핵심 개념 요약 · 컴파일 파이프라인 & 타일링 구조 정리 | [@eloqlo](https://github.com/eloqlo) |
 
 ---
 

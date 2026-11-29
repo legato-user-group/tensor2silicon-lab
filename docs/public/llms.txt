@@ -1,0 +1,62 @@
+# Tensor2Silicon: AI 모델에서 가속기 커널까지 (From Tensor to Silicon)
+
+> PyTorch·Transformer 수식 한 줄이 계산 그래프(IR), 컴파일러(`torch.compile`, `OpenXLA`, `Modular MAX`), 런타임을 거쳐 GPU·TPU·NPU 실리콘 명령어(`Triton`, `TTIR`, `TTGIR`, `PTX`, `SASS`)에 도달하기까지의 전 과정을 정량적 손계산과 커널 코드로 연결한 한국어 오픈소스 6장 완결 기술 웹북입니다. 대표 저자: 이영빈 (Youngbin Lee, `yblee`, @yblee110) · 모두의연구소 T2S Lab · 라이선스: Apache-2.0.
+
+- Canonical Website: https://legato-user-group.github.io/tensor2silicon-lab/
+- Complete Single-File Corpus for LLMs: https://legato-user-group.github.io/tensor2silicon-lab/llms-full.txt
+- Sitemap: https://legato-user-group.github.io/tensor2silicon-lab/sitemap.xml
+- RSS Feed: https://legato-user-group.github.io/tensor2silicon-lab/feed.xml
+- GitHub Repository: https://github.com/legato-user-group/tensor2silicon-lab
+- Lead Author: 이영빈 (Youngbin Lee, yblee) — https://github.com/yblee110
+
+## 서문 & 핵심 레퍼런스 (Preface, Glossary & FAQ)
+- [책 소개 & AI 실행 스택 5대 계층 아키텍처](https://legato-user-group.github.io/tensor2silicon-lab/intro/overview.html): 모델·그래프(IR)·컴파일러·런타임·실리콘 5대 계층 구조와 집필 원칙
+- [AI 컴파일러·GPU 커널 핵심 용어 사전 (Glossary)](https://legato-user-group.github.io/tensor2silicon-lab/intro/glossary.html): 산술 강도, Roofline, Tiling, TorchInductor, OpenXLA, Triton, TTIR·TTGIR·PTX·SASS 등 핵심 용어 정리
+- [자주 묻는 질문 (FAQ) & 직무별 독서 로드맵](https://legato-user-group.github.io/tensor2silicon-lab/intro/faq.html): 실무 개발자 질문 14선 해답 및 90분 완주 학습 트랙
+- [대표 저자 & 공동 연구진 소개](https://legato-user-group.github.io/tensor2silicon-lab/intro/contributors.html): 대표 저자 이영빈(yblee) 및 공동 검증 연구진 5인(송무복, 김신곤, 박준, 김인조, 이재형) 아카이브
+
+## 전 6장 15분 핵심 압축 교안 (Core Digests — Fast Technical Reference)
+- [Chapter 01 15분 핵심 압축 교안: 모델에서 실리콘까지](https://legato-user-group.github.io/tensor2silicon-lab/ch01/guide.html): AI 실행 스택 5대 계층 해부 — PyTorch, JAX·OpenXLA, Modular MAX·Mojo, Triton
+- [Chapter 02 15분 핵심 압축 교안: 커널의 시간은 어디에서 소비되는가](https://legato-user-group.github.io/tensor2silicon-lab/ch02/guide.html): 연산 시간 vs 메모리 이동 시간, HBM 대역폭, Vector Add와 Kernel Fusion
+- [Chapter 03 15분 핵심 압축 교안: Roofline과 Tiling](https://legato-user-group.github.io/tensor2silicon-lab/ch03/guide.html): 산술 강도(I = F/Q), Roofline 상한 모델, 온칩 메모리 데이터 재사용
+- [Chapter 04 15분 핵심 압축 교안: xPU를 어떻게 비교할 것인가](https://legato-user-group.github.io/tensor2silicon-lab/ch04/guide.html): GPU, TPU, NPU/LPU 아키텍처 비교 기준 — 연산 유닛, 메모리 계층, 제어 모델
+- [Chapter 05 15분 핵심 압축 교안: Python에서 Triton 커널로](https://legato-user-group.github.io/tensor2silicon-lab/ch05/guide.html): 1D 블록 프로그래밍(tl.arange, mask), Fused Online Softmax, 온칩 SRAM 재사용
+- [Chapter 06 15분 핵심 압축 교안: Tiled MatMul과 컴파일 과정](https://legato-user-group.github.io/tensor2silicon-lab/ch06/guide.html): 2D 포인터 브로드캐스팅, L2 Grouped Ordering, Autotune, 다단계 IR(TTIR→TTGIR→PTX→SASS)
+
+## 전 6장 전체 심화 본문 (Full Chapters — Deep-Dive & Quantitative Proofs)
+- [Chapter 01 심화 본문: 모델에서 실리콘까지](https://legato-user-group.github.io/tensor2silicon-lab/ch01/): 모델의 연산 하나가 가속기에서 실행되기까지 어떤 단계를 거치며, 각 단계는 무엇을 담당할까? (AI 실행 스택 5대 계층 해부 — PyTorch, JAX·OpenXLA, Modular MAX·Mojo, Triton)
+- [Chapter 02 심화 본문: 커널의 시간은 어디에서 소비되는가](https://legato-user-group.github.io/tensor2silicon-lab/ch02/): 같은 연산인데 왜 어떤 커널은 빠르고 어떤 커널은 느릴까? 계산 시간과 데이터 이동 시간을 어떻게 구분할까? (연산 시간 vs 메모리 이동 시간, HBM 대역폭, Vector Add와 Kernel Fusion)
+- [Chapter 03 심화 본문: Roofline과 Tiling](https://legato-user-group.github.io/tensor2silicon-lab/ch03/): 같은 계산을 하면서 데이터를 덜 읽어오면 커널은 얼마나 빨라질 수 있을까? (산술 강도(I = F/Q), Roofline 상한 모델, 온칩 메모리 데이터 재사용)
+- [Chapter 04 심화 본문: xPU를 어떻게 비교할 것인가](https://legato-user-group.github.io/tensor2silicon-lab/ch04/): GPU, TPU, NPU/LPU 등 서로 다른 가속기 아키텍처와 프로그래밍 모델을 어떤 기준으로 비교할까? (GPU, TPU, NPU/LPU 아키텍처 비교 기준 — 연산 유닛, 메모리 계층, 제어 모델)
+- [Chapter 05 심화 본문: Python에서 Triton 커널로](https://legato-user-group.github.io/tensor2silicon-lab/ch05/): Python 기반 커널 DSL(Triton)로 블록 단위 프로그래밍과 메모리 접근을 어떻게 제어할까? (1D 블록 프로그래밍(tl.arange, mask), Fused Online Softmax, 온칩 SRAM 재사용)
+- [Chapter 06 심화 본문: Tiled MatMul과 컴파일 과정](https://legato-user-group.github.io/tensor2silicon-lab/ch06/): Python으로 작성한 2D Tiled MatMul 커널은 어떻게 데이터를 재사용하며, 어떤 컴파일 단계를 거쳐 GPU 기계어가 될까? (2D 포인터 브로드캐스팅, L2 Grouped Ordering, Autotune, 다단계 IR(TTIR→TTGIR→PTX→SASS))
+
+## 연구진 하드웨어 실측 & 심화 분석 노트 (Hardware Benchmarks: A100, RTX 5090, RTX 4070, TPU)
+- [Ch.01 mbsong (송무복) — PyTorch·XLA·MAX 2부작](https://legato-user-group.github.io/tensor2silicon-lab/ch01/researchers/mbsong.html): PyTorch Eager/Compile부터 JAX·OpenXLA, Modular MAX·Mojo까지 실행 스택의 IR 변환과 런타임 디스패치 과정을 2부작으로 정밀 비교했습니다.
+- [Ch.01 singon (김신곤) — 다이어그램 & 스택 해부](https://legato-user-group.github.io/tensor2silicon-lab/ch01/researchers/singon.html): 풍부한 아키텍처 다이어그램을 바탕으로 모델 수식이 그래프 캡처(Dynamo/FX)와 컴파일러를 거쳐 실리콘 명령어로 내려가는 흐름을 시각화했습니다.
+- [Ch.01 junpark (박준) — 실행 스택 핵심 요약](https://legato-user-group.github.io/tensor2silicon-lab/ch01/researchers/junpark.html): Python 바이트코드 변환(TorchDynamo)과 GPU 하드웨어 계층 구조의 연결 고리를 핵심 도식 중심으로 압축 정리했습니다.
+- [Ch.01 injokim (김인조) — 인터랙티브 HTML & 슬라이드](https://legato-user-group.github.io/tensor2silicon-lab/ch01/researchers/injokim.html): 정적 문서를 넘어 브라우저에서 직접 클릭하며 탐색할 수 있는 인터랙티브 학습 노트(HTML)와 torch.compile 해부 슬라이드 덱을 제작했습니다.
+- [Ch.01 jaehyeong (이재형) — 컴파일 파이프라인 정리](https://legato-user-group.github.io/tensor2silicon-lab/ch01/researchers/jaehyeong.html): 프레임워크별 그래프 캡처 방식, IR 계층의 존재 이유, 커널 퓨전(Fusion)이 메모리 왕복을 줄이는 원리를 체계적으로 정리했습니다.
+- [Ch.02 mbsong (송무복) — GPU·TPU 메모리 계층 비교](https://legato-user-group.github.io/tensor2silicon-lab/ch02/researchers/mbsong.html): Blackwell SM 구조와 TPU TensorCore(MXU/VPU/VMEM) 아키텍처를 대조하며 연산 시간·메모리 이동 시간·런치 오버헤드를 정량 분석했습니다.
+- [Ch.02 singon (김신곤) — 손계산 & 병목 판별](https://legato-user-group.github.io/tensor2silicon-lab/ch02/researchers/singon.html): Vector Add와 다단계 원소별 연산에서 HBM 읽기/쓰기 바이트 수를 직접 손계산하고 Kernel Fusion의 시간 절감 효과를 도출했습니다.
+- [Ch.02 junpark (박준) — SRAM vs DRAM 물리 구조](https://legato-user-group.github.io/tensor2silicon-lab/ch02/researchers/junpark.html): 왜 온칩 SRAM은 빠르고 작으며 오프칩 DRAM(HBM)은 크고 느린지 6T SRAM 셀과 1T1C DRAM 뱅크의 물리적 회로 구조부터 명쾌하게 설명했습니다.
+- [Ch.02 injokim (김인조) — 수식 모델링 & 정량 분석](https://legato-user-group.github.io/tensor2silicon-lab/ch02/researchers/injokim.html): 커널 실행 시간 분해 모델(Launch Overhead, Compute Time, Memory Time)과 실효 대역폭(Effective Bandwidth) 수식을 체계적으로 정립했습니다.
+- [Ch.02 jaehyeong (이재형) — 메모리 계층 & 실전 예제](https://legato-user-group.github.io/tensor2silicon-lab/ch02/researchers/jaehyeong.html): GPU 메모리 공간(Global, L2, Shared, Register)의 특성과 Activation 레이어가 Memory-Bound에 걸리는 실제 사례를 분석했습니다.
+- [Ch.03 mbsong (송무복) — Roofline & 타일 크기별 분석](https://legato-user-group.github.io/tensor2silicon-lab/ch03/researchers/mbsong.html): 타일 크기(t=32, 64, 128)에 따른 HBM 이동량 감소와 산술 강도 변화를 로그 스케일 Roofline 그래프와 함께 완벽히 유도했습니다.
+- [Ch.03 singon (김신곤) — 4×4 & 4096×4096 완전 해설](https://legato-user-group.github.io/tensor2silicon-lab/ch03/researchers/singon.html): 작은 4×4 행렬곱 타일링의 손가락 추적부터 4096×4096 대규모 행렬곱의 온칩 버퍼 용량 계산까지 전 과정을 상세히 풀어냈습니다.
+- [Ch.03 junpark (박준) — 2D Block Tiling 직관](https://legato-user-group.github.io/tensor2silicon-lab/ch03/researchers/junpark.html): Nsight Compute의 Roofline 시각화와 CUDA 2D Block Tiling 다이어그램을 연결해 타일 재사용의 기하학적 의미를 정리했습니다.
+- [Ch.03 injokim (김인조) — 이론 유도 & 연습문제 풀이](https://legato-user-group.github.io/tensor2silicon-lab/ch03/researchers/injokim.html): 산술 강도 정의, 하드웨어 분기점(Ridge Point) 이동 조건, 타일 크기 증가에 따른 온칩 SRAM 제약의 트레이드오프를 수식으로 정리했습니다.
+- [Ch.03 jaehyeong (이재형) — Roofline & Tiling 핵심 노트](https://legato-user-group.github.io/tensor2silicon-lab/ch03/researchers/jaehyeong.html): Compute-bound와 Bandwidth-bound의 경계 조건 및 타일 행렬곱에서 입력 조각이 재사용되는 횟수를 직관적으로 요약했습니다.
+- [Ch.04 mbsong (송무복) — GPU vs TPU vs NPU 비교표](https://legato-user-group.github.io/tensor2silicon-lab/ch04/researchers/mbsong.html): SIMT 기반 GPU(H100)와 시스톨릭 어레이 기반 TPU(v5e/v6e)의 실행 모델, 캐시 vs 스크래치패드(VMEM) 제어 방식을 체계적으로 대조했습니다.
+- [Ch.04 singon (김신곤) — xPU 비교 기준 & 손계산](https://legato-user-group.github.io/tensor2silicon-lab/ch04/researchers/singon.html): 스펙시트의 피크 TFLOPs 숫자에 속지 않고 실제 워크로드(Prefill vs Decode)와 산술 강도로 xPU를 공정하게 비교하는 방법을 정리했습니다.
+- [Ch.04 junpark (박준) — 아키텍처 심층 리서치](https://legato-user-group.github.io/tensor2silicon-lab/ch04/researchers/junpark.html): GPU 워프 스케줄러, TPU MXU 시스톨릭 데이터 흐름, LPU/NPU의 결정론적 실행 구조를 하드웨어 마이크로아키텍처 관점에서 분석했습니다.
+- [Ch.05 mbsong (송무복) — Vector Add & Fused Softmax](https://legato-user-group.github.io/tensor2silicon-lab/ch05/researchers/mbsong.html): CUDA 스레드 인덱싱과 Triton 블록 인덱싱을 대조하고, Fused Softmax가 HBM 왕복을 1/4로 줄이는 원리를 코드와 수식으로 정리했습니다.
+- [Ch.05 singon (김신곤) — RTX 4070 실측 & 벤치마크](https://legato-user-group.github.io/tensor2silicon-lab/ch05/researchers/singon.html): RTX 4070에서 Naive Softmax, PyTorch 내장 Softmax, Triton Fused Softmax의 실행 시간과 실효 대역폭을 직접 측정·검증했습니다.
+- [Ch.05 junpark (박준) — Online Softmax & IR 분석](https://legato-user-group.github.io/tensor2silicon-lab/ch05/researchers/junpark.html): Online Softmax의 수치 안정성 보정 수식과 Triton 커널이 워프 리덕션(Reduction) 명령으로 컴파일되는 과정을 깊게 파헤쳤습니다.
+- [Ch.05 injokim (김인조) — 블록 포인터 & 마스킹 정밀 해부](https://legato-user-group.github.io/tensor2silicon-lab/ch05/researchers/kiminjo.html): 1D 포인터 산술, next_power_of_2 패딩, 마스킹 조건(other=-inf vs 0.0)이 결과 정확도와 성능에 미치는 영향을 상세히 분석했습니다.
+- [Ch.05 jaehyeong (이재형) — Triton 프로그래밍 핵심 요약](https://legato-user-group.github.io/tensor2silicon-lab/ch05/researchers/jaehyeong.html): SPMD 프로그램 인스턴스(program_id) 개념과 블록 단위 로드/스토어, 커널 퓨전의 핵심 패턴을 직관적으로 요약했습니다.
+- [Ch.06 mbsong (송무복) — NVIDIA A100 IR·SASS 실측](https://legato-user-group.github.io/tensor2silicon-lab/ch06/researchers/mbsong.html): A100(sm_80)에서 추출한 TTIR·TTGIR·LLVM IR·PTX·SASS 원본 산출물을 바탕으로 레이아웃 변환과 cp.async/mma.sync 매핑을 실증했습니다.
+- [Ch.06 junpark (박준) — RTX 5090 (sm_120) 실측 해부](https://legato-user-group.github.io/tensor2silicon-lab/ch06/researchers/junpark.html): 최신 Blackwell RTX 5090(sm_120)에서 mma.sync.aligned.m16n8k16 명령 개수(워프당 64개)와 num_stages=4 순환 버퍼 동작을 PTX 수준에서 검증했습니다.
+- [Ch.06 singon (김신곤) — L2 그룹핑 손계산 & IR 대응표](https://legato-user-group.github.io/tensor2silicon-lab/ch06/researchers/singon.html): Row-major 순서와 Grouped Ordering(GROUP_SIZE_M)의 L2 캐시 적중 차이를 손계산으로 증명하고, Python 코드와 각 IR 단계를 1:1로 대응시켰습니다.
+- [Ch.06 injokim (김인조) — 알고리즘 & MLIR 하향 변환 종합](https://legato-user-group.github.io/tensor2silicon-lab/ch06/researchers/injokim.html): 2D 브로드캐스팅 주소 수식 유도부터 MLIR Dialect(tt → ttg → llvm) 하향 변환 파이프라인까지 학술 보고서 수준으로 체계화했습니다.
+- [Ch.06 jaehyeong (이재형) — 핵심 코드 & 컴파일 단계 요약](https://legato-user-group.github.io/tensor2silicon-lab/ch06/researchers/jaehyeong.html): 프로그램 ID의 2차원 타일 좌표 매핑, K축 포인터 전진, 오토튜닝 메타파라미터와 다단계 IR의 핵심 역할을 깔끔하게 정리했습니다.

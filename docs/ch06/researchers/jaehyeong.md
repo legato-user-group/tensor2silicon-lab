@@ -1,10 +1,14 @@
 ---
-title: "Chapter 06 심화 노트 (jaehyeong (이재형)) — 핵심 코드 & 컴파일 단계 요약"
-description: "Tensor2Silicon Chapter 06 (Tiled MatMul과 컴파일 과정) 연구진 심화 분석: 프로그램 ID의 2차원 타일 좌표 매핑, K축 포인터 전진, 오토튜닝 메타파라미터와 다단계 IR의 핵심 역할을 깔끔하게 정리했습니다."
+title: "Ch.06 핵심 코드 & 컴파일 단계 요약 — 이재형(jaehyeong) 심화 노트"
+description: "Ch.06 Tiled MatMul과 컴파일 과정 연구진 실측·심화 노트 (이재형(jaehyeong)): 프로그램 ID의 2차원 타일 좌표 매핑, K축 포인터 전진, 오토튜닝 메타파라미터와 다단계 IR의 핵심 역할을 깔끔하게 정리했습니다."
 researcherName: "jaehyeong (이재형)"
+chapterNum: 6
+trackType: "researcher"
 ---
 
 <WeekNavBar :chapter="6" topic="Tiled MatMul과 컴파일 과정" :researchers="[{'id': 'mbsong', 'name': 'mbsong', 'label': 'mbsong (송무복)', 'badge': 'NVIDIA A100 IR·SASS 실측'}, {'id': 'junpark', 'name': 'junpark', 'label': 'junpark (박준)', 'badge': 'RTX 5090 (sm_120) 실측 해부'}, {'id': 'singon', 'name': 'singon', 'label': 'singon (김신곤)', 'badge': 'L2 그룹핑 손계산 & IR 대응표'}, {'id': 'injokim', 'name': 'injokim', 'label': 'injokim (김인조)', 'badge': '알고리즘 & MLIR 하향 변환 종합'}, {'id': 'jaehyeong', 'name': 'jaehyeong', 'label': 'jaehyeong (이재형)', 'badge': '핵심 코드 & 컴파일 단계 요약'}]" />
+
+# Chapter 06 심화 노트: 핵심 코드 & 컴파일 단계 요약 (이재형(jaehyeong))
 
 > 🧑‍🔬 **연구진 심화 분석 노트** — 작성자: **jaehyeong (이재형)** (`핵심 코드 & 컴파일 단계 요약`)
 >
@@ -12,11 +16,11 @@ researcherName: "jaehyeong (이재형)"
 
 ---
 
-# 6장: tiled matmul, triton compile process
+## 6장: tiled matmul, triton compile process
 
-# **6장 | Tiled MatMul과 Triton 컴파일 과정**
+## **6장 | Tiled MatMul과 Triton 컴파일 과정**
 
-# **① 2차원 포인터 블록과 K축 누적**
+## **① 2차원 포인터 블록과 K축 누적**
 
 C = A @ B에서 **프로그램 인스턴스 하나가 BM × BN 크기의 출력 타일 하나를 담당**. 출력 위치 (i, j)는 고정하고, K축을 따라 A는 오른쪽으로, B는 아래로 이동하며 부분 행렬곱 누적.
 
@@ -89,7 +93,7 @@ tl.store(c_ptrs, c, mask=c_mask)
 - **타일 내부 재사용** — A 원소 하나는 여러 출력 열의 계산에, B 원소 하나는 여러 출력 행의 계산에 사용.
 - **정밀도와 연산 결합** — FP16 입력을 FP32로 누적해 반올림 오차 감소. 누산 결과에 leaky_relu 적용 후 FP16으로 변환·저장하면 중간 행렬의 HBM 왕복 생략 가능.
 
-# **② Grouped Ordering과 L2 캐시**
+## **② Grouped Ordering과 L2 캐시**
 
 같은 **출력 타일 행**의 프로그램은 A 입력을 공유하고, 같은 **출력 타일 열**의 프로그램은 B 입력을 공유. GROUP_SIZE_M은 가까운 pid에 배정할 출력 좌표를 조정해 **프로그램 간 L2 재사용 기회**를 높이는 설정.
 
@@ -100,7 +104,7 @@ tl.store(c_ptrs, c, mask=c_mask)
 
 두 배치의 연산량은 동일. **90 → 54는 고유 입력 타일 수의 감소**이며, 실제 HBM 읽기 감소량은 L2 적중률에 따라 결정.
 
-# **③ 타일 설정·자동 튜닝·Roofline**
+## **③ 타일 설정·자동 튜닝·Roofline**
 
 | **설정** | **역할** | **주요 영향** |
 | --- | --- | --- |
@@ -128,7 +132,7 @@ tl.store(c_ptrs, c, mask=c_mask)
 - **자원 한계** — 분기점은 P/BW = 80 FLOP/B. 후보 3은 연산 병목 구간에 진입하지만, 단계별 입력을 모두 Shared Memory에 보관하는 모델에서는 **144 KiB** 필요. CTA당 한도 64 KiB 기준으로 후보 3은 초과, 후보 2는 한도와 동일. 누산기의 논리 크기는 별도 항목.
 - **성능 지표** — Softmax는 필수 데이터 이동량 기준의 **GB/s**, MatMul은 연산량 2MNK 기준의 **TFLOP/s**로 비교 가능. 실행시간 단위가 ms일 때 TFLOP/s = 2MNK / (실행시간_ms × 10⁹).
 
-# **④ Triton 컴파일 과정**
+## **④ Triton 컴파일 과정**
 
 NVIDIA PTX 백엔드의 변환 경로는 **Python AST → TTIR → TTGIR → LLVM IR → PTX → CUBIN**. 타일 연산의 의미를 먼저 표현하고, 이후 GPU별 데이터 배치와 명령 선택을 구체화하는 구조. [Triton NVIDIA 백엔드 구현](https://github.com/triton-lang/triton/blob/main/third_party/nvidia/backend/compiler.py)⁠
 

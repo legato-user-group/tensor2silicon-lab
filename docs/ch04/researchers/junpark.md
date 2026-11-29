@@ -1,10 +1,14 @@
 ---
-title: "Chapter 04 심화 노트 (junpark (박준)) — 아키텍처 심층 리서치"
-description: "Tensor2Silicon Chapter 04 (xPU를 어떻게 비교할 것인가) 연구진 심화 분석: GPU 워프 스케줄러, TPU MXU 시스톨릭 데이터 흐름, LPU/NPU의 결정론적 실행 구조를 하드웨어 마이크로아키텍처 관점에서 분석했습니다."
+title: "Ch.04 아키텍처 심층 리서치 — 박준(junpark) 심화 노트"
+description: "Ch.04 xPU를 어떻게 비교할 것인가 연구진 실측·심화 노트 (박준(junpark)): GPU 워프 스케줄러, TPU MXU 시스톨릭 데이터 흐름, LPU/NPU의 결정론적 실행 구조를 하드웨어 마이크로아키텍처 관점에서 분석했습니다."
 researcherName: "junpark (박준)"
+chapterNum: 4
+trackType: "researcher"
 ---
 
 <WeekNavBar :chapter="4" topic="xPU를 어떻게 비교할 것인가" :researchers="[{'id': 'mbsong', 'name': 'mbsong', 'label': 'mbsong (송무복)', 'badge': 'GPU vs TPU vs NPU 비교표'}, {'id': 'singon', 'name': 'singon', 'label': 'singon (김신곤)', 'badge': 'xPU 비교 기준 & 손계산'}, {'id': 'junpark', 'name': 'junpark', 'label': 'junpark (박준)', 'badge': '아키텍처 심층 리서치'}]" />
+
+# Chapter 04 심화 노트: 아키텍처 심층 리서치 (박준(junpark))
 
 > 🧑‍🔬 **연구진 심화 분석 노트** — 작성자: **junpark (박준)** (`아키텍처 심층 리서치`)
 >
@@ -12,7 +16,7 @@ researcherName: "junpark (박준)"
 
 ---
 
-# 4장 정리: xPU를 어떻게 비교할 것인가
+## 4장 정리: xPU를 어떻게 비교할 것인가
 
 가속기 비교는 "어느 칩이 빠른가"가 아니라 "어떤 조건에서 무엇을 재었는가"를 맞추는 일이다. 이 장은 실험에 쓸 수 있는 두 장치, MacBook Pro의 Apple M5 Pro와 데스크톱의 NVIDIA RTX 5090에서 공통 예제 `Y = ReLU(XW + b)`(X [B, 1024], W [1024, 1024], b [1024], 추론)를 직접 재 보면서 ①~⑤의 질문을 정리했다.
 

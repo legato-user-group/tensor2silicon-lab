@@ -1,0 +1,1274 @@
+# Tensor2Silicon: AI 모델에서 가속기 커널까지 — Full Technical Reference Corpus
+
+Source: https://legato-user-group.github.io/tensor2silicon-lab/ | Author: 이영빈 (Youngbin Lee, yblee, @yblee110) | License: Apache-2.0
+
+
+---
+## [Preface] 책 소개 & 5대 계층 아키텍처 (https://legato-user-group.github.io/tensor2silicon-lab/intro/overview.html)
+
+
+# 🚀 Tensor2Silicon: AI 모델에서 가속기 커널까지
+### **From Tensor to Silicon — 실행 스택·Roofline·타일링·다단계 IR 완전 해부**
+
+[![ModuLabs LAB](https://img.shields.io/badge/ModuLabs-LAB%20%23811-F7585C?style=for-the-badge&logoColor=white)](https://modulabs.co.kr/labs/811)
+[![Organization](https://img.shields.io/badge/Org-Legato%20User%20Group-24292F?style=for-the-badge&logo=github)](https://github.com/legato-user-group)
+[![MSIT / IITP](https://img.shields.io/badge/Supported%20by-MSIT%20%26%20IITP%20(K--Cloud)-004EA2?style=for-the-badge)](https://www.iitp.kr)
+[![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg?style=for-the-badge)](https://github.com/legato-user-group/tensor2silicon-lab/blob/main/LICENSE)
+[![Edition](https://img.shields.io/badge/Edition-Complete%206--Chapter%20WebBook-10b981?style=for-the-badge)](../ch01/)
+
+  #Tensor · #Kernel · #AI_Accelerator · #Roofline · #Tiling · #Triton · #MLIR · #xPU · #Legato_IR
+
+---
+
+## 📖 이 책에 대하여 (About This Book)
+
+**『Tensor2Silicon: AI 모델에서 가속기 커널까지』**는 PyTorch·Transformer 수식 한 줄이 **연산 그래프(IR) → 컴파일러 최적화 → 비동기 런타임 → 온칩 메모리 계층과 가속기 실리콘 명령어(`PTX`/`SASS`)**에 도달하기까지의 전 과정을 하나의 일관된 관점으로 연결한 기술 웹북입니다.
+
+상위 딥러닝 프레임워크에는 익숙하지만 컴파일러와 하드웨어 시스템 내부가 블랙박스처럼 느껴졌던 엔지니어와 연구자를 위해, **이영빈(`Youngbin Lee · yblee`)** 대표 저자가 전체 6장 본문과 정량 계산 체계를 집필하고 5인의 공동 연구진이 실제 GPU·TPU 환경에서 교차 검증 및 하드웨어 실측 아티클을 더했습니다.
+
+- 🧮 **정량적 손계산과 시뮬레이션 중심**: 추상적인 비유에 머물지 않고 `FLOPs`, HBM 데이터 이동량(`Q`), 산술 강도($I = F/Q$), 온칩 Shared Memory 파이프라인 용량을 직접 손으로 계산하고 내장 시뮬레이터로 즉시 검증합니다.
+- 💻 **실행 스택 비교에서 커널 구현·기계어 해부까지**: PyTorch(`torch.compile`), JAX(`OpenXLA`), Modular `MAX`의 거시적 비교에서 출발해, Triton 1D/2D 커널 구현과 `TTIR → TTGIR → LLVM IR → PTX → SASS` 다단계 하향 변환까지 직접 내려갑니다.
+- 🎯 **5단계 능동 학습(Active Learning) 설계**: 모든 장마다 3분 핵심 지도, 오개념 O/X 진단, 결과 예측, 손계산 빈칸, 인터랙티브 실습 미션, 파인만 한 줄 설명 인증서가 내장되어 있어 읽은 내용을 자기 지식으로 완전히 체화할 수 있습니다.
+- 🌐 **개방형 AI 반도체 시스템 SW 생태계 토대**: 본 저작물은 **과학기술정보통신부**와 **정보통신기획평가원(IITP)**의 지원을 받아 수행되는 **「AI반도체를 활용한 K-클라우드 기술개발 사업」** 오픈소스 커뮤니티 프로그램([모두의연구소 T2S Lab](https://modulabs.co.kr/labs/811))의 결실로 제작되었으며, 이기종 AI 가속기를 위한 개방형 저수준 IR(**Legato**) 생태계의 기술적 토대를 함께 제시합니다.
+
+---
+
+## 🔄 핵심 관통 프레임워크: AI 실행 스택 5대 계층
+
+이 책 전체(1장 ~ 6장)가 일관되게 파헤치는 **모델에서 실리콘까지의 5대 실행 계층**입니다.
+
+```mermaid
+flowchart LR
+    A["📐 1. 모델 & 수식(Transformer, MatMul)"] --> B["🕸️ 2. 그래프 & IR(FX, StableHLO, TTIR)"]
+    B --> C["⚙️ 3. 컴파일러(Fusion, Tiling, TTGIR)"]
+    C --> D["🚀 4. 런타임(Buffer, Stream, Launch)"]
+    D --> E["⚡ 5. 가속기 & 실리콘(HBM/SRAM, GPU·TPU·NPU)"]
+```
+
+| 계층 (Layer) | 핵심 질문 | 주요 입력 | 주요 출력 | 집중 탐구 장 |
+| :--- | :--- | :--- | :--- | :---: |
+| **1. 모델·텐서 연산** | 무엇을 계산할까? | 모델 정의, 입력, 가중치 | 텐서 연산의 수학적 의미와 형상(`shape`) | **Chapter 01** |
+| **2. 그래프·IR** | 기계가 분석하기 좋은 형태로 어떻게 표현할까? | 프로그램, `shape`, `dtype` | 연산 그래프 및 다단계 중간 표현(IR) | **Chapter 01 · 06** |
+| **3. 컴파일러** | 이 계산을 대상 하드웨어에서 어떻게 최적화할까? | IR, 타겟 하드웨어 명세 | 커널 결합(Fusion), 타일링, 비동기 파이프라인 | **Chapter 01 · 05 · 06** |
+| **4. 런타임** | 지금 어떤 데이터로 언제 실행하고 어떻게 측정할까? | 실행 바이너리, 디바이스 버퍼 | 비동기 스트림 디스패치, 동기화, 실효 벤치마크 | **Chapter 01 · 04 · 05** |
+| **5. 칩 내부 (Silicon)** | 데이터를 어디서 가져와 어떤 유닛에서 계산할까? | 기계어(`SASS`), 메모리 주소 | HBM↔SRAM 재사용, Roofline 상한, SIMT/Systolic | **Chapter 02 · 03 · 04 · 06** |
+
+---
+
+## 📚 전 6장 완결 구성 (Book Contents)
+
+| 장 (Chapter) | 제목 및 핵심 주제 | 다루는 핵심 질문과 역량 | 바로가기 |
+| :---: | :--- | :--- | :---: |
+| **Chapter 01** | **모델에서 실리콘까지** | 연산 하나가 가속기 실리콘에 도달하기까지 거치는 5대 계층과 PyTorch 2.0 · OpenXLA · Modular MAX 비교 | [1장 읽기](../ch01/) |
+| **Chapter 02** | **커널의 시간은 어디에서 소비되는가** | 연산 시간($F/P$) vs 메모리 이동 시간($Q/\text{BW}$) 분해 모델, SRAM·HBM 계층, Vector Add와 Kernel Fusion 손계산 | [2장 읽기](../ch02/) |
+| **Chapter 03** | **Roofline과 Tiling** | 산술 강도($I = F/Q$)와 하드웨어 분기점($I^*$), 2D 타일 재사용을 통한 HBM 트래픽 절감 및 온칩 메모리 한계 | [3장 읽기](../ch03/) |
+| **Chapter 04** | **xPU를 어떻게 비교할 것인가** | GPU(SIMT) · TPU(Systolic Array) · NPU/LPU 구조 대조, 사양표 함정 해독, LLM Prefill(TTFT) vs Decode(TPOT) 병목 | [4장 읽기](../ch04/) |
+| **Chapter 05** | **Python에서 Triton 커널로** | 1D 블록 포인터(`tl.arange`)와 경계 마스킹(`-inf`), 온칩 리덕션을 통한 Fused Softmax 구현 및 대역폭 검증 | [5장 읽기](../ch05/) |
+| **Chapter 06** | **Tiled MatMul과 컴파일 과정** | 2D 타일 행렬곱 커널, L2 캐시 Grouped Ordering, Autotune, `TTIR → TTGIR → LLVM IR → PTX → SASS` 실측 해부 | [6장 읽기](../ch06/) |
+
+---
+
+## 🛠️ 집필 및 기술 검증 4대 원칙
+
+1. **핵심 질문 중심 서술 (Question-Driven Architecture)**
+   - 모든 장은 명확한 엔지니어링 질문에서 출발하여 **직관 → 수식 모델 → 손계산 → 실제 코드와 하드웨어 검증** 순서로 답을 도출합니다.
+2. **근거 기반 서술 (Fact-Checked Documentation)**
+   - 공식 컴파일러 문서, 하드웨어 아키텍처 백서, 실제 추출한 IR/어셈블리 산출물을 근거로 삼으며, **확인된 사실(Fact)**과 **성능 모델상의 가정(Assumption)**을 엄격히 구분합니다.
+3. **교차 재현성 검증 (Cross-Verified Reproducibility)**
+   - 모든 수치 예제와 벤치마크 실험은 대표 저자의 본문 모델과 연구진의 다중 GPU(`RTX 4070`, `RTX 5090`, `NVIDIA A100`) 실측을 통해 교차 검증되었습니다.
+4. **능동적 체득 (Active Mastery)**
+   - 눈으로만 읽고 넘어가는 수동적 독서를 지양하고, 독자가 직접 예측·계산·조작·설명하며 스스로 이해도를 증명할 수 있도록 설계했습니다.
+
+---
+
+## 🏦 사사 (Acknowledgments)
+
+본 프로젝트 및 결과물은 **과학기술정보통신부** 및 **정보통신기획평가원(IITP)**의 재원으로 **정보통신·방송 기술개발사업(AI반도체를 활용한 K-클라우드 기술개발 — AI반도체 데이터센터 컴퓨팅 SW)**의 지원을 받아 수행된 연구 결과입니다.
+
+- **과제번호 (Project No.)**: `RS-2026-25521385`
+- **연구개발과제명 (국문)**: 지속적 AI반도체 성능 최적화를 위한 AI 생태계 적응형 시스템SW 기술 개발
+- **Project Title (EN)**: *Development of Adaptive System Software Technology for AI Ecosystems Enabling Continuous Performance Optimization of AI Semiconductors*
+- **연구개발기간 (Period)**: 2026.04.01 ~ 2030.12.31
+- **참여기관 (Consortium)**: ㈜하이퍼엑셀(주관), 서울대학교 산학협력단(공동), 한국과학기술원(공동), 모두의연구소(위탁)
+
+> *This work was supported by the Institute of Information & Communications Technology Planning & Evaluation (IITP) grant funded by the Korea government (MSIT) (No. RS-2026-25521385, Development of Adaptive System Software Technology for AI Ecosystems Enabling Continuous Performance Optimization of AI Semiconductors).*
+
+---
+
+## 📄 라이선스 (License)
+
+이 웹북의 모든 문서와 예제 코드는 [Apache License 2.0](https://github.com/legato-user-group/tensor2silicon-lab/blob/main/LICENSE) 라이선스 하에 공개되어 있습니다.
+
+
+---
+## [Chapter 01 Core Digest] 모델에서 실리콘까지 (https://legato-user-group.github.io/tensor2silicon-lab/ch01/guide.html | Full Chapter: https://legato-user-group.github.io/tensor2silicon-lab/ch01/)
+
+# [핵심 압축 교안] 모델에서 실리콘까지 — AI 실행 스택 5대 계층 해부
+
+---
+
+## 1. 큰 그림: 모델 수식이 실리콘에 닿는 5대 계층
+
+> 📖 심화 학습 연결: [📘 심화 본문 1절(큰 그림) →](/ch01/#1-이-장에서-알아야-할-큰-그림) · [📘 심화 본문 3~4절(모델과 IR) →](/ch01/#4-연산에서-그래프ir로)
+
+Python 코드에서 `y = torch.relu(x @ w + b)` 한 줄을 적었다고 해서 Python 인터프리터가 GPU 안에서 직접 곱셈을 수행하는 것은 아닙니다. 모든 현대 AI 실행 스택은 아래 **5대 계층**을 거쳐 수학적 선언을 물리적 전기 신호(데이터 이동 + 연산 명령)로 바꿉니다.
+
+```mermaid
+flowchart LR
+    L1["📐 1. 모델 · 연산무엇을 계산할까?(MatMul, Add, ReLU)"] --> L2["🕸️ 2. 그래프 · IR기계가 분석할 구조(FX, StableHLO, MAX)"]
+    L2 --> L3["⚙️ 3. 컴파일러어떻게 묶고 나눌까?(Fusion, Tiling, Codegen)"]
+    L3 --> L4["🚀 4. 런타임언제·어디서 실행할까?(Buffer, Stream, Sync)"]
+    L4 --> L5["⚡ 5. 칩 내부 실리콘물리적 이동과 계산(HBM↔SRAM, TC/MXU)"]
+```
+
+| 계층 | 담당하는 핵심 질문 | 입력 → 출력 | 대표 구성 요소 |
+| :--- | :--- | :--- | :--- |
+| **1. 모델·연산** | 수학적으로 **무엇을** 계산할 것인가? | 텐서(`X, W, b`) → 수식 관계 | PyTorch `nn.Module`, JAX 함수 |
+| **2. 그래프·IR** | 최적화기가 앞뒤 맥락을 한눈에 볼 수 있게 **어떻게 표현**할까? | Python 실행 흐름 → 연산 그래프(IR) | `TorchDynamo(FX)`, `Jaxpr`, `StableHLO` |
+| **3. 컴파일러** | 대상 하드웨어에 맞춰 **어떻게 결합·분할·번역**할까? | 고수준 IR → 커널 코드 + 라이브러리 호출 | `TorchInductor`, `XLA`, `MAX/Mojo` |
+| **4. 런타임** | 실제 메모리 버퍼와 실행 순서를 **어떻게 비동기 중재**할까? | 컴파일된 바이너리 → 스트림 큐 제출·동기화 | CUDA Runtime/Stream, `PJRT` |
+| **5. 칩 내부** | 데이터를 **어느 저장소에 올려 어느 유닛으로** 계산할까? | 기계어 명령(`SASS` 등) → 물리적 연산 결과 | `HBM`, `SRAM/VMEM`, `Tensor Core`, `MXU` |
+
+::: tip 💡 가장 먼저 구분할 두 시간축: 컴파일 시점(Compile-time) vs 실행 시점(Runtime)
+- **컴파일 시점 (`torch.compile`, `jax.jit` 첫 호출 등)**: 계산 그래프를 추적(Tracing/Capture)하고, 연산을 합치며(Fusion), 타겟 기계어를 생성하는 **설계도 작성 비용**이 발생합니다.
+- **반복 실행 시점 (Steady-state Runtime)**: 이미 만들어진 실행 계획을 입력 버퍼만 바꿔가며 비동기 큐에 빠르게 발사(Dispatch)합니다. 따라서 **첫 1회 호출 시간과 워밍업 이후 반복 실행 시간은 반드시 분리해서 측정**해야 합니다.
+:::
+
+---
+
+## 2. 공통 수식 예제와 ‘논리적 중간값 vs 물리적 버퍼’ 손계산
+
+> 📖 심화 학습 연결: [📘 심화 본문 2절(공통 수식과 텐서) →](/ch01/#2-공통-예제의-수학과-텐서) · [📘 심화 본문 5절(컴파일러 Fusion) →](/ch01/#5-ir에서-실행-코드로-컴파일러의-결정)
+
+### 2.1 공통 수식 및 텐서 4대 속성
+
+본 장 전체에서 일관되게 추적하는 기본 블록은 선형 변환 후 편향과 활성화를 거치는 **`Y = ReLU(X @ W + b)`** 입니다.
+
+- **수식 분해**: $A_{ij} = \sum_{k=0}^{K-1} X_{ik}W_{kj}$ (`[N, K] @ [K, M] → [N, M]`) $\;\rightarrow\;$ $Z_{ij} = A_{ij} + b_j$ (`b:[M]` 브로드캐스트) $\;\rightarrow\;$ $Y_{ij} = \max(0, Z_{ij})$
+- **텐서의 4가지 독립 속성**:
+  1. **`shape`**: 축별 원소 개수 (`[128, 256]`)
+  2. **`dtype`**: 숫자 표현 형식과 원소당 바이트 수 (`float32` = 4B, `float16`/`bfloat16` = 2B)
+  3. **`layout · stride`**: 논리적 다차원 원소가 1차원 물리 메모리에 놓이는 순서 (Row-major, 전치 View 등 — `shape`가 같아도 `stride`가 다르면 다른 커널 경로가 필요할 수 있음)
+  4. **`device`**: 실제 바이트가 상주하는 물리 장치 (`cpu`, `cuda:0`, `tpu:0`)
+
+### 2.2 미니 손계산 검증 (`N=2, K=3, M=2`)
+
+$$
+X = \begin{bmatrix} 1.0 & -2.0 & 3.0 \\ 0.0 & 1.0 & -1.0 \end{bmatrix}, \quad
+W = \begin{bmatrix} 1.0 & 2.0 \\ 0.0 & -1.0 \\ -1.0 & 1.0 \end{bmatrix}, \quad
+b = \begin{bmatrix} 0.5 & -1.0 \end{bmatrix}
+$$
+
+1. **행렬곱 (`A = X @ W`)**: $A_{00} = 1(1) + (-2)(0) + 3(-1) = -2.0$, 같은 방식으로 $A = \begin{bmatrix} -2.0 & 7.0 \\ 1.0 & -2.0 \end{bmatrix}$
+2. **브로드캐스트 덧셈 (`Z = A + b`)**: `b`를 물리적으로 2행으로 복사할 필요 없이 열 인덱스(`col = j`)만 맞춰 더하면 $Z = \begin{bmatrix} -1.5 & 6.0 \\ 1.5 & -3.0 \end{bmatrix}$
+3. **활성화 (`Y = max(Z, 0)`)**: 음수를 0으로 자르면 최종 정답 $Y = \begin{bmatrix} 0.0 & 6.0 \\ 1.5 & 0.0 \end{bmatrix}$
+
+### 2.3 핵심 통찰: 왜 Eager 실행보다 컴파일러 Fusion이 빠른가?
+
+수식에는 중간 결과 `A`와 `Z`가 등장하지만, **수식상의 논리적 중간값이 곧 물리적 HBM 메모리 버퍼의 생성을 뜻하지는 않습니다.** `A`, `Z`, `Y` 텐서 하나가 각각 **`16 MB`** 라고 가정하고 데이터 이동을 비교해 봅시다.
+
+**① ❌ Eager 분리 실행** — 연산마다 커널을 따로 띄워 **중간 HBM 왕복 `64 MB`** 발생 (`A` 쓰기·읽기 32MB + `Z` 쓰기·읽기 32MB)
+
+```mermaid
+flowchart LR
+    E1["커널 1: MatMul"] -->|"A 쓰기 (16MB)"| H1[("HBM")]
+    H1 -->|"A 읽기 (16MB)"| E2["커널 2: + b"]
+    E2 -->|"Z 쓰기 (16MB)"| H2[("HBM")]
+    H2 -->|"Z 읽기 (16MB)"| E3["커널 3: ReLU"]
+    E3 -->|"Y 쓰기 (16MB)"| H3[("HBM")]
+```
+
+**② ✅ Epilogue Fusion 결합 실행** — 온칩 레지스터 위에서 즉시 후처리하여 **중간 HBM 왕복 `0 MB`** 달성!
+
+```mermaid
+flowchart LR
+    F1["단일 결합 커널: MatMul 누산 레지스터 위에서 (+ b) 및 ReLU 연속 처리"] -->|"최종 Y만 1회 쓰기 (16MB)"| HF[("HBM")]
+```
+
+- **결론**: 그래프 컴파일러(`Inductor`, `XLA`, `MAX`)는 앞뒤 연산을 먼저 포착한 뒤 여러 연산을 하나의 커널로 묶어(**Kernel / Epilogue Fusion**), 느린 HBM에 중간 텐서 `A`, `Z`를 썼다 읽는 **`64 MB`의 불필요한 메모리 트래픽을 `0 MB`로 제거**합니다.
+- **주의할 구분**: 그래프 수준의 연산 결합(**Kernel Fusion**)과 하드웨어 명령어 수준의 곱셈-덧셈 결합(**FMA**, `a * b + c`)은 서로 다른 계층의 개념이며, **연산 수 $\neq$ 그래프 노드 수 $\neq$ 실행 커널 수**입니다.
+
+---
+
+## 3. 비동기 런타임과 칩 내부 실리콘 (GPU vs TPU)
+
+> 📖 심화 학습 연결: [📘 심화 본문 6절(런타임과 비동기성) →](/ch01/#6-실행-요청에서-커널-실행으로-런타임과-비동기성) · [📘 심화 본문 7절(GPU와 TPU 내부) →](/ch01/#7-커널에서-칩-내부로-gpu와-tpu)
+
+### 3.1 비동기 실행(Asynchronous Dispatch)과 벤치마크 착시
+
+CPU(Host)가 가속기(Device)에 연산을 시킬 때 매번 끝날 때까지 멈춰 기다리면 가속기가 쉬는 구간(Bubble)이 생깁니다. 그래서 런타임은 **실행 큐(Stream)에 작업 요청만 등록하고 Python 함수를 즉시 반환**합니다.
+
+```python
+# ❌ 잘못된 측정: GPU 계산 시간이 아니라 'CPU가 큐에 작업을 등록한 시간(수십 μs)'만 측정됨!
+start = time.perf_counter()
+y = model(x)
+fake_elapsed = time.perf_counter() - start
+
+# ✅ 올바른 측정: 워밍업 후 앞뒤 동기화(Synchronization)로 실제 실리콘 완료 시점을 맞춤
+for _ in range(5): _ = model(x)          # 1) JIT 컴파일·초기화 분리 (Warmup)
+torch.cuda.synchronize()                 # 2) 이전 큐 작업 완료 대기
+start = time.perf_counter()
+y = model(x)
+torch.cuda.synchronize()                 # 3) 측정 대상 커널이 실제 완료될 때까지 대기!
+real_elapsed = time.perf_counter() - start
+```
+
+> 💡 JAX에서도 마찬가지로 `y = jit_fn(x)` 직후에는 아직 계산이 완료되지 않은 `Array` 핸들만 반환되므로, 시간 측정 시에는 반드시 **`y.block_until_ready()`** 를 호출해야 합니다.
+
+### 3.2 GPU vs TPU 칩 내부 하드웨어 구성 대조
+
+공통 예제 `Y = ReLU(X @ W + b)`가 실제 실리콘 내부로 들어가면 **행렬 연산 유닛**, **원소별 벡터 유닛**, **온칩 고속 메모리**, **오프칩 대용량 메모리(HBM)** 가 역할을 분담합니다.
+
+| 물리적 역할 | NVIDIA GPU 대응 요소 | Google TPU 대응 요소 | 공통 예제(`ReLU(XW+b)`)에서의 담당 작업 |
+| :--- | :--- | :--- | :--- |
+| **대규모 행렬곱 가속** | **Tensor Core** (SM 내부 유닛) | **MXU** (Matrix Multiply Unit, 시스톨릭 배열) | 조건(dtype·shape)이 맞는 `X @ W` 고속 누산 |
+| **원소별·벡터 산술** | **일반 산술 유닛 (CUDA Core / ALU)** | **VPU** (Vector Processing Unit) | `+ b` 편향 덧셈, `max(Z, 0)` ReLU 비교·선택 |
+| **온칩 고속 저장소** | **Register · Shared Memory · L1/L2** | **VMEM** (컴파일러가 제어하는 스크래치패드) | 현재 계산 중인 타일 조각과 중간 누산값 보관 |
+| **오프칩 대용량 메모리** | **HBM / GDDR 글로벌 메모리** | **HBM** | 전체 입력 `X`, 모델 가중치 `W`, 최종 출력 `Y` 저장 |
+
+> ⚠️ **용어 함정 주의**: NVIDIA의 **Tensor Core**는 SM 내부의 ‘행렬 연산기’ 부품 이름이지만, TPU 문서의 **TensorCore**(붙여 씀)는 `MXU + VPU + VMEM` 전체를 묶은 상위 코어 단위를 뜻합니다. 이름이 비슷해도 가리키는 계층 크기가 다릅니다!
+
+---
+
+## 4. 3대 실행 스택 비교표 & 핵심 커널 코드 해부
+
+> 📖 심화 학습 연결: [📘 심화 본문 8~10절(PyTorch·JAX·MAX) →](/ch01/#8-pytorch-경로와-예제) · [📘 심화 본문 11~12절(Triton·스택 비교) →](/ch01/#12-세-스택을-같은-기준으로-비교하기)
+
+### 4.1 PyTorch · JAX(OpenXLA) · Modular(MAX·Mojo) 한눈에 비교
+
+| 비교 기준 | PyTorch 2 (`torch.compile`) | JAX · OpenXLA 경로 | Modular MAX · Mojo 경로 |
+| :--- | :--- | :--- | :--- |
+| **사용자 코드 표현** | 동적 Python `Tensor` · `nn.Module` | 순수 함수형 배열 변환 (`jax.numpy`) | `MAX Graph` 심볼릭 선언 / Python Module |
+| **그래프 포착 방식** | `TorchDynamo` (Python 바이트코드 가로채기) | 함수 Tracing → `Jaxpr` 생성 | 명시적 그래프 구성 (`Graph` API) |
+| **핵심 고수준 IR** | `FX` · `ATen` · `Prims` 그래프 | `Jaxpr` → **`StableHLO`** → `HLO` | MLIR 기반 `MAX Graph` 내부 표현 |
+| **주력 컴파일러 백엔드** | **`TorchInductor`** | **`XLA`** (CPU / GPU / TPU 컴파일러) | `MAX Compiler` 및 `Mojo Compiler` |
+| **직접 커널 작성 계층** | **Triton** (`@triton.jit`), CUDA C++ | **Pallas**, Custom Call | **Mojo** (단일 언어로 그래프 연동 + GPU 커널) |
+| **런타임 & 장치 연결** | PyTorch Caching Allocator · Stream | **`PJRT`** 플러그인 인터페이스 | `MAX Runtime` · `DeviceContext` |
+
+### 4.2 핵심 코드 해부: 커널 안에서 브로드캐스트와 Fusion이 일어나는 실제 모습
+
+컴파일러(`TorchInductor` 등)가 자동 생성하거나 엔지니어가 직접 작성하는 **Triton 결합 커널(`Z = A + b`와 `Y = ReLU(Z)` 결합)** 의 핵심 9줄을 보면, 앞선 개념들이 코드 한 줄마다 어떻게 대응되는지 명확히 보입니다.
+
+```python
+@triton.jit
+def bias_relu_kernel(a_ptr, b_ptr, y_ptr, n_elements, M: tl.constexpr, BLOCK_SIZE: tl.constexpr):
+    pid = tl.program_id(axis=0)                              # 1) 현재 프로그램 인스턴스(블록) 번호
+    offsets = pid * BLOCK_SIZE + tl.arange(0, BLOCK_SIZE)    # 2) 이 블록이 담당할 연속 원소 인덱스 묶음
+    mask = offsets  온칩 레지스터로 A 조각 로드
+    b = tl.load(b_ptr + cols, mask=mask, other=0.0)          # 6) 같은 열 편향 b 적재 (캐시 재사용)
+    y = tl.maximum(a + b, 0.0)                               # 7) Fusion 핵심: HBM 저장 없이 온칩에서 (+ b)와 ReLU 연속 수행!
+    tl.store(y_ptr + offsets, y, mask=mask)                  # 8) 최종 결과 Y만 HBM에 단 1회 기록
+```
+
+---
+
+## 5. 자주 빠지는 오개념 Top 6 & 문제 진단 가이드
+
+> 📖 심화 학습 연결: [📘 심화 본문 14절(오해와 문제 찾기) →](/ch01/#14-자주-생기는-오해와-문제-찾기)
+
+| 흔한 오해 (❌) | 실제 시스템 동작 (✅) |
+| :--- | :--- |
+| **“그래프 노드 1개 = GPU 커널 1개다”** | 분해(Decomposition)로 1개 연산이 여러 노드가 되기도 하고, **Fusion**으로 수십 개 노드가 커널 1개로 합쳐지기도 합니다. |
+| **“모든 행렬곱은 무조건 Tensor Core에서 돈다”** | `dtype`(예: 일부 구형 환경 FP64/FP32), 행렬 크기·정렬, 백엔드 선택에 따라 일반 연산 유닛에서 실행될 수 있습니다. |
+| **“`synchronize()`를 호출해야 GPU가 계산을 시작한다”** | 계산은 큐 제출 직후 이미 비동기로 시작됩니다. `synchronize()`는 이미 돌고 있는 작업이 **끝날 때까지 CPU가 기다리는 것**입니다. |
+| **“`torch.compile`을 붙이면 무조건 빨라진다”** | 입력이 아주 작아 호스트 오버헤드가 지배적이거나, 동적 분기로 **Graph Break / 재컴파일**이 반복되면 오히려 느려질 수 있습니다. |
+| **“Mojo는 OpenXLA의 1:1 대체재다”** | Mojo는 **프로그래밍 언어**이고 OpenXLA는 **컴파일러 생태계**입니다. 스택 전체를 비교할 때는 `MAX + Mojo` 묶음과 비교해야 맞습니다. |
+| **“수식이 같으면 Eager와 Compile의 결과 비트가 100% 같다”** | 부동소수점 덧셈 결합 순서 변경이나 낮은 정밀도 누산 때문에 미세한 수치 오차가 생길 수 있으므로 `assert_close(rtol, atol)`로 검증합니다. |
+
+- **문제 발생 시 계층별 빠른 진단**:
+  - `Shape / Dtype 불일치 에러` 👉 **1·2계층** (수식 차원 축약 규칙 `K` 및 텐서 입력 명세 확인)
+  - `첫 실행만 유독 느리거나 입력마다 다시 느려짐` 👉 **2·3계층** (JIT 컴파일 캐시 미스, 동적 `shape`로 인한 재컴파일 확인)
+  - `디바이스 불일치(cpu vs cuda) 또는 비정상 측정 시간` 👉 **4계층** (런타임 버퍼 위치 및 `synchronize` 누락 확인)
+
+---
+
+## 6. 단원 핵심 자가 점검 연습문제 (3문항)
+
+방금 읽은 압축 교안의 내용만으로 스스로 답을 떠올려 본 뒤, 아래 토글을 눌러 풀이를 확인해 보세요.
+
+1. **브로드캐스트와 물리 메모리**: `A`의 크기가 `[1024, 4096]`(`float32`)이고 편향 `b`의 크기가 `[4096]`(`float32`)일 때, `Z = A + b`를 수행하기 위해 `b`가 차지하는 실제 물리 메모리 크기와 논리적으로 확장되어 더해지는 횟수를 구분해 설명해 보세요.
+2. **Eager vs Fusion 트래픽 계산**: 크기가 각각 `32 MB`인 텐서 흐름 `Z = A + B` → `W = Z * C` → `Y = ReLU(W)`를 ① 3개의 분리된 커널(Eager)로 실행할 때와 ② 단일 결합 커널(Fused)로 실행할 때, 전체 HBM 읽기+쓰기 총합(`MB`)은 각각 얼마인가요? *(단, 입력 `A, B, C`와 출력 `Y`도 모두 각 `32 MB`라고 가정)*
+3. **벤치마크 해석**: 동료가 `jax.jit`로 컴파일한 함수를 첫 1회만 실행하며 `block_until_ready()` 없이 `0.4 s`를 기록한 뒤 “XLA 컴파일을 써도 Eager(`0.05 s`)보다 8배 느리다”고 결론 내렸습니다. 측정 설계에서 잘못된 두 가지를 짚어 보세요.
+
+## 해답과 해설
+
+💡 연습문제 해답 및 상세 풀이 펼치기 (스스로 먼저 풀어본 뒤 클릭하세요)
+
+1. **브로드캐스트와 물리 메모리 해답**
+   - 물리적으로 메모리에 저장된 `b`의 크기는 `4096 × 4 Byte = 16 KB` 하나뿐입니다.
+   - 컴파일된 커널에서는 `b`를 `[1024, 4096]`(`16 MB`) 크기로 미리 복제하지 않고, 각 원소의 열 인덱스(`col = idx % 4096`)로 동일한 `16 KB` 버퍼(온칩 캐시에 상주)를 1,024개 행이 반복 참조하여 더합니다.
+
+2. **Eager vs Fusion 트래픽 계산 해답**
+   - **① Eager 분리 실행 (`256 MB`)**:
+     - 커널 1 (`Z = A + B`): `A` 읽기(32) + `B` 읽기(32) + `Z` 쓰기(32) = `96 MB`
+     - 커널 2 (`W = Z * C`): `Z` 읽기(32) + `C` 읽기(32) + `W` 쓰기(32) = `96 MB`
+     - 커널 3 (`Y = ReLU(W)`): `W` 읽기(32) + `Y` 쓰기(32) = `64 MB` → 합계 **`256 MB`** *(중간 텐서 `Z`, `W` 쓰기·읽기 왕복만으로 `128 MB` 소비)*
+   - **② Fused 단일 커널 실행 (`128 MB`)**:
+     - 필수 입력 `A, B, C` 각 1회 읽기(`32 × 3 = 96 MB`) + 온칩 레지스터에서 덧셈·곱셈·ReLU 연속 처리 + 최종 `Y` 1회 쓰기(`32 MB`) = **`128 MB`**!
+   - **비교 결론**: 총 HBM 데이터 이동량이 **`256 MB → 128 MB`로 정확히 절반(2배 감소)** 으로 줄어듭니다.
+
+3. **벤치마크 해석 해답**
+   - **오류 1 (컴파일 시간 혼입)**: 첫 1회 호출에는 Python 함수 Tracing + StableHLO/HLO 변환 + XLA 커널 코드 생성(컴파일) 시간이 포함되어 있으므로, 반드시 워밍업 호출을 먼저 수행해 컴파일 비용과 반복 실행(Steady-state) 시간을 분리해야 합니다.
+   - **오류 2 (비동기 동기화 누락)**: `block_until_ready()` 없이는 실제 가속기 연산 완료 시점이 아니라 호스트 측 컴파일·큐 등록 반환 시점만 측정되므로, 워밍업 이후 반복 구간에서 `block_until_ready()`를 포함해 비교해야 정확합니다.
+
+---
+
+> 🚀 **더 깊이 파고들고 싶다면?**  
+> PyTorch FX 그래프 출력, JAX StableHLO 전문, Modular MAX Graph + Mojo 커스텀 커널 전체 코드는 **[📘 Chapter 01 전체 심화 본문](/ch01/)** 과 **[🧑‍🔬 5인의 연구진 심화 노트](/ch01/#-연구진-심화-분석-하드웨어-실측-아카이브)** 에서 이어서 확인하실 수 있습니다!
+
+
+---
+## [Chapter 02 Core Digest] 커널의 시간은 어디에서 소비되는가 (https://legato-user-group.github.io/tensor2silicon-lab/ch02/guide.html | Full Chapter: https://legato-user-group.github.io/tensor2silicon-lab/ch02/)
+
+# [핵심 압축 교안] 커널의 시간은 어디에서 소비되는가 — 연산 vs 메모리 병목
+
+---
+
+## 1. 큰 그림: 커널 시간을 지배하는 두 축과 메모리 계층
+
+> 📖 심화 학습 연결: [📘 심화 본문 1~4절(FLOPs와 대역폭) →](/ch02/#3-flops와-flopss-계산의-양과-속도) · [📘 심화 본문 5절(메모리 계층) →](/ch02/#5-hbm에서-연산-장치까지-메모리-계층)
+
+가속기 위에서 실행되는 모든 커널은 **① 데이터를 메모리에서 연산기까지 실어 나르는 일(데이터 이동)** 과 **② 연산기에서 곱하고 더하는 일(산술 계산)** 두 가지를 수행합니다. 커널이 느릴 때 무작정 연산 성능을 의심하기 전에, 먼저 **양(Amount)과 속도(Rate)** 그리고 **용량(Capacity)과 대역폭(Bandwidth)** 을 엄격히 구분해야 합니다.
+
+| 구분 축 | 계산 (Compute) | 데이터 이동 (Memory Traffic) | 흔히 빠지는 개념 혼동 주의 |
+| :--- | :--- | :--- | :--- |
+| **일의 총량 (Amount)** | **`F` (`FLOPs`)** — 총 부동소수점 연산 횟수 | **`Q` (`Byte`)** — 총 메모리 읽기+쓰기 바이트 | `FLOPs`(횟수)와 `FLOPs/s`(초당 처리율)는 거리와 속력만큼 다릅니다. |
+| **하드웨어 속도 (Rate)** | **`P` (`FLOPs/s`)** — 초당 최대 연산 처리율 | **`BW` (`Byte/s`, `TB/s`)** — 초당 최대 전송 대역폭 | **용량(`80 GB`)은 창고 크기**이고, **대역폭(`1 TB/s`)은 도로 폭**입니다. 용량만 늘려도 속도는 빨라지지 않습니다! |
+
+### 왜 데이터 이동이 병목이 되는가? (메모리 계층 피라미드)
+
+```mermaid
+flowchart LR
+    HBM["📦 오프칩 HBM / DRAM용량: 수십~수백 GB (매우 큼)속도: 수백 GB/s ~ 수 TB/s (상대적으로 느림)"] |"병목 구간 (Q / BW)"| L2["⚡ L2 캐시수~수십 MB칩 전체 공유"]
+    L2  SRAM["🔥 온칩 Shared Memory / VMEM수십~수백 KB (SM당) / 수십 MB매우 빠름 · 명시적 재사용 공간"]
+    SRAM  REG["🎯 레지스터 파일 (Registers)연산기 직결 · 가장 빠름용량 가장 작음"]
+    REG  ALU["🧮 연산 유닛(ALU / Tensor Core / MXU)"]
+```
+
+- 물리적으로 연산기 바로 옆에 붙은 **온칩 SRAM(레지스터·Shared Memory)** 은 초고속이지만 면적·전력 한계로 용량이 매우 작고, 거대한 텐서를 담는 **오프칩 DRAM(HBM)** 은 용량이 큰 대신 데이터를 길게 끌어와야 하므로 대역폭이 훨씬 낮습니다.
+
+---
+
+## 2. 필수 공식: 두 시간(Two-Time) 비교 모델
+
+> 📖 심화 학습 연결: [📘 심화 본문 6절(두 시간을 계산하는 공통 모델) →](/ch02/#6-두-시간을-계산하는-공통-모델)
+
+데이터 이동과 연산이 이상적으로 완전히 겹쳐서(Overlap) 실행된다고 가정하더라도, 전체 실행 시간은 둘 중 **더 오래 걸리는 시간**보다 짧아질 수 없습니다.
+
+- **이상적 연산 시간**: $\displaystyle T_{\text{compute}} = \frac{F}{P}$ &nbsp;&nbsp;|&nbsp;&nbsp; **이상적 메모리 시간**: $\displaystyle T_{\text{memory}} = \frac{Q}{\text{BW}}$
+- **이상적 실행 시간 하한 (Lower Bound)**:
+  $$T_{\text{ideal}} = \max\!\left(T_{\text{compute}},\; T_{\text{memory}}\right) = \max\!\left(\frac{F}{P},\; \frac{Q}{\text{BW}}\right)$$
+- **병목 판정 기준**:
+  - $T_{\text{memory}} > T_{\text{compute}}$ 👉 **메모리 대역폭 병목 (Memory-Bound)**: 연산기가 데이터를 기다리며 쉼 → **`Q`를 줄이거나(Fusion·재사용) `BW`가 큰 장치 필요**
+  - $T_{\text{compute}} > T_{\text{memory}}$ 👉 **연산 병목 (Compute-Bound)**: 데이터 공급은 충분하나 계산이 바쁨 → **더 빠른 연산 유닛(Tensor Core) 활용 또는 정밀도 조정 필요**
+
+> ⚠️ **모델 사용 시 주의**: $T_{\text{ideal}}$은 커널 런치 오버헤드, 동기화 지연, 불완전한 중첩을 제외한 **이론적 최소 시간(하한)** 입니다. 실제 측정 시간은 항상 $T_{\text{actual}} \ge T_{\text{ideal}}$ 입니다.
+
+---
+
+## 3. 대표 손계산 워크스루: Vector Add와 Kernel Fusion
+
+> 📖 심화 학습 연결: [📘 심화 본문 7절(Vector Add 손계산) →](/ch02/#7-계산-예제-1-vector-add의-시간) · [📘 심화 본문 8절(Kernel Fusion 손계산) →](/ch02/#8-계산-예제-2-커널을-합치면-무엇이-달라질까)
+
+본 장의 표준 가상 하드웨어 조건을 **`P = 20 TFLOPs/s` ($20 \times 10^{12}$ FLOPs/s)**, **`BW = 1 TB/s` ($10^{12}$ Byte/s)** 로 두고, 길이 **`N = 10⁸`**(1억 개)인 `FP32`(`4 Byte`) 벡터 연산을 직접 계산해 봅시다.
+
+### 3.1 예제 1 — 단일 Vector Add (`Z = X + Y`)
+
+1. **총 연산량 `F`**: 원소마다 덧셈 1회 $\rightarrow F = 10^8\text{ FLOPs}$
+2. **총 HBM 이동량 `Q`**: `X` 읽기($4N$) + `Y` 읽기($4N$) + `Z` 쓰기($4N$) $= 12N = 1.2 \times 10^9\text{ Byte}$ (`1.2 GB`)
+3. **두 시간 대입**:
+   $$T_{\text{compute}} = \frac{10^8}{20 \times 10^{12}} = 0.005\text{ ms}\;(5\;\mu\text{s}), \qquad T_{\text{memory}} = \frac{1.2 \times 10^9}{10^{12}} = \mathbf{1.2\text{ ms}}$$
+4. **해석**: 메모리 이동 시간이 연산 시간보다 무려 **`240배`** 깁니다! 연산 성능 `P`를 10배 높여도($0.0005\text{ ms}$) 실행 시간은 여전히 **`1.2 ms` 그대로**입니다.
+
+### 3.2 예제 2 — 2단계 벡터 덧셈의 분리 실행 vs 커널 결합(Fusion)
+
+세 입력 벡터를 더하는 `Z = (X + Y) + W`를 두 가지 방식으로 비교합니다 (캐시에 남지 않고 매 커널이 HBM을 거치는 큰 텐서 가정).
+
+```mermaid
+flowchart LR
+    subgraph UNF["① 분리 실행 (24N Byte = 2.4 GB → 2.4 ms)"]
+      direction LR
+      U1["커널 1: T = X + Y읽기 8N + 쓰기 4N (12N)"] -->|"중간 T를 HBM에 저장 후 재로드"| U2["커널 2: Z = T + W읽기 8N + 쓰기 4N (12N)"]
+    end
+```
+
+```mermaid
+flowchart LR
+    subgraph FUS["② 결합 실행 Kernel Fusion (16N Byte = 1.6 GB → 1.6 ms, 1.5배 가속!)"]
+      direction LR
+      F1["단일 커널: X, Y, W 읽기(12N) → 레지스터에서 (X+Y)+W 계산 → Z 쓰기(4N)"]
+    end
+```
+
+| 실행 방식 | 총 연산량 `F` | `T_compute` | 총 HBM 이동량 `Q` | `T_memory` (`= T_ideal`) | 핵심 차이 |
+| :--- | :---: | :---: | :---: | :---: | :--- |
+| **분리 실행 (Unfused)** | $2N = 2\times 10^8$ | `0.010 ms` | **$24N$ (`2.4 GB`)** | **`2.4 ms`** | 중간 텐서 `T` 쓰기($4N$) + 다시 읽기($4N$) 발생 |
+| **결합 실행 (Fused)** | $2N = 2\times 10^8$ | `0.010 ms` | **$16N$ (`1.6 GB`)** | **`1.6 ms`** | 중간 `T` 왕복($8N$) 제거 → **시간 33.3% 단축 (`1.5배` 빠름)** |
+
+> 💡 **핵심 교훈**: 커널 결합(Fusion)은 **곱셈·덧셈 횟수(`F`)를 줄이는 기법이 아닙니다.** 같은 계산을 수행하면서 느린 HBM에 중간 결과를 내렸다 올리는 바이트(`Q`)를 없애 대역폭 병목 시간을 줄이는 기법입니다!
+
+---
+
+## 4. 코드 판독법: 코드만 보고 읽기·계산·쓰기 바이트 세기
+
+> 📖 심화 학습 연결: [📘 심화 본문 9~11절(병목 해석과 코드 분석) →](/ch02/#10-코드에서-읽기와-계산과-쓰기-찾기)
+
+Python/PyTorch 코드와 커널 코드를 볼 때 아래 **3단계 체크리스트**로 바이트를 셉니다.
+
+```python
+# [비교 A] PyTorch 기본 체인 (Eager 모드: 커널 3개 연속 실행 -> HBM 왕복 누적)
+def eager_chain(x, y, w):
+    t = x + y          # 커널 1: X, Y 읽기(8N) -> T 쓰기(4N)
+    u = t + w          # 커널 2: T, W 읽기(8N) -> U 쓰기(4N)
+    return torch.relu(u)  # 커널 3: U 읽기(4N) -> Z 쓰기(4N)  ==> 총 32N Byte!
+
+# [비교 B] 단일 결합 커널 개념 (torch.compile 또는 Triton 커널 1개)
+# x, y, w 각 1회 로드(12N) -> 레지스터 위에서 덧셈 2회 + max(0) -> 최종 z 1회 스토어(4N) ==> 총 16N Byte! (2배 절감)
+```
+
+1. **커널 경계 확인**: 각 줄이 별도 커널을 띄우는가(Eager), 아니면 컴파일러/DSL로 한 커널 안에 묶여 있는가?
+2. **필수 입출력 vs 중간 버퍼 구분**: 커널 밖으로 살아남아야 하는 텐서만 HBM 쓰기로 세고, 커널 내부 지역 변수(레지스터)는 HBM 이동량 `Q`에서 제외합니다.
+3. **실효 대역폭(`Effective Bandwidth`) 환산**: 실제 측정 시간 $t_{\text{measured}}$를 얻었다면 $\text{BW}_{\text{eff}} = Q / t_{\text{measured}}$를 계산해 하드웨어 피크 대역폭 대비 몇 %를 달성했는지 확인합니다.
+
+---
+
+## 5. 자주 빠지는 오개념 Top 5
+
+> 📖 심화 학습 연결: [📘 심화 본문 13절(자주 생기는 오해와 문제 찾기) →](/ch02/#13-자주-생기는-오해와-문제-찾기)
+
+| 흔한 오해 (❌) | 정확한 실체 (✅) |
+| :--- | :--- |
+| **“GPU 메모리가 80 GB로 커지면 커널도 빨라진다”** | 용량(GB)은 OOM 없이 올릴 수 있는 모델·배치 크기를 결정할 뿐, 속도는 **대역폭(`TB/s`)** 이 좌우합니다. |
+| **“연산 횟수(FLOPs)가 2배 늘면 실행 시간도 2배 늘어난다”** | 대역폭 병목 커널에서는 레지스터에 이미 올라온 값에 연산 몇 개를 더 얹어도($T_{\text{compute}} \ll T_{\text{memory}}$) 실행 시간은 거의 그대로입니다. |
+| **“커널을 합치면 무조건 빨라진다”** | 너무 많은 연산과 큰 버퍼를 억지로 한 커널에 우겨 넣으면 **레지스터 스필(Register Spill)** 이 발생하거나 병렬성(Occupancy)이 떨어져 역효과가 날 수 있습니다. |
+| **“입력 텐서가 아주 작아도(예: `N = 1,000`) 대역폭 공식대로 시간이 나온다”** | 데이터가 아주 작을 때는 전송 시간(`0.01 μs`)보다 **CPU 커널 런치 오버헤드(수~수십 `μs`)** 가 전체 시간을 지배합니다(**Latency/Overhead-bound**). |
+| **“스펙시트 대역폭이 `1.0 TB/s`면 실제 커널도 `1.0 TB/s`가 그대로 찍힌다”** | 메모리 컨트롤러 효율, 주소 정렬(Coalescing), 프로토콜 오버헤드 때문에 실효 대역폭은 보통 피크의 `75~90%` 수준에서 형성됩니다. |
+
+---
+
+## 6. 단원 핵심 자가 점검 연습문제 (3문항)
+
+> 📖 원문 문제 & 상세 풀이: [📘 심화 본문 14~15절 →](/ch02/#14-연습문제-3개) *(공통 조건: `P = 20 TFLOPs/s`, `BW = 1 TB/s`, FP32 = `4 Byte`)*
+
+1. **연산이 2배로 늘어난 SAXPY ($Z_i = a X_i + Y_i$)**: 길이 `N = 5 × 10⁷`인 FP32 벡터 `X, Y`를 읽고 스칼라 상수 `a`를 곱해 더한 뒤 `Z`를 씁니다(원소당 곱셈 1 + 덧셈 1 = `2 FLOPs`). 총 HBM 이동량 `Q`, 총 연산량 `F`, `T_compute`, `T_memory`, `T_ideal` 및 병목을 구해 보세요.
+2. **3단계 연산 결합 효과**: 길이 `N = 10⁸`인 FP32 벡터에 대해 ① `A = X + Y`, ② `B = A * W`, ③ `Z = max(B, 0)` 세 단계를 분리 실행할 때와 단일 커널로 결합할 때의 총 HBM 이동량(`GB`)과 이상적 실행 시간(`ms`) 비율을 구해 보세요.
+3. **하드웨어 업그레이드 선택**: 문제 1의 SAXPY 커널을 가장 빠르게 만들고 싶을 때, **옵션 A(연산 성능 `P`만 `40 TFLOPs/s`로 2배 향상)** 와 **옵션 B(메모리 대역폭 `BW`만 `2 TB/s`로 2배 향상)** 중 어느 쪽이 이상적 실행 시간을 얼마나 줄여 주나요?
+
+## 해답과 해설
+
+💡 연습문제 해답 및 상세 풀이 펼치기 (스스로 먼저 풀어본 뒤 클릭하세요)
+
+1. **문제 1 (SAXPY) 해답**
+   - **HBM 이동량 `Q`**: `X` 읽기($4N$) + `Y` 읽기($4N$) + `Z` 쓰기($4N$) $= 12 \times (5 \times 10^7) = 6 \times 10^8\text{ Byte} = \mathbf{0.6\text{ GB}}$
+   - **총 연산량 `F`**: $2N = 2 \times (5 \times 10^7) = \mathbf{10^8\text{ FLOPs}}$
+   - **두 시간 비교**: $T_{\text{compute}} = 10^8 / (20 \times 10^{12}) = \mathbf{0.005\text{ ms}}$, $\;T_{\text{memory}} = 0.6 \times 10^9 / 10^{12} = \mathbf{0.6\text{ ms}}$
+   - **결론**: $T_{\text{ideal}} = \max(0.005,\; 0.6) = \mathbf{0.6\text{ ms}}$ (**메모리 대역폭 병목**). 단순 덧셈 대비 원소당 연산이 2배 늘었지만 메모리 이동 바이트가 같으므로 이상적 실행 시간은 전혀 늘어나지 않습니다!
+
+2. **문제 2 (3단계 결합 효과) 해답**
+   - **분리 실행**: 커널 1(`12N`) + 커널 2(`A, W` 읽기 $8N$ + `B` 쓰기 $4N = 12N$) + 커널 3(`B` 읽기 $4N$ + `Z` 쓰기 $4N = 8N$) $= 32N\text{ Byte} = \mathbf{3.2\text{ GB}} \implies T_{\text{ideal}} = \mathbf{3.2\text{ ms}}$
+   - **단일 결합 실행**: 필수 입력 `X, Y, W` 읽기($12N$) + 최종 `Z` 쓰기($4N$) $= 16N\text{ Byte} = \mathbf{1.6\text{ GB}} \implies T_{\text{ideal}} = \mathbf{1.6\text{ ms}}$
+   - **결론**: 중간 텐서 `A`, `B`의 왕복(`16N`)이 사라져 이상적 실행 속도가 정확히 **`2.0배` 향상**됩니다.
+
+3. **문제 3 (업그레이드 선택) 해답**
+   - **옵션 A (`P = 40 TFLOPs/s`)**: $T_{\text{compute}}$가 `0.005 ms → 0.0025 ms`로 줄지만 $T_{\text{memory}} = 0.6\text{ ms}$가 그대로이므로 $T_{\text{ideal}} = \mathbf{0.6\text{ ms}}$ (**속도 향상 0%**).
+   - **옵션 B (`BW = 2 TB/s`)**: $T_{\text{memory}} = 0.6 \times 10^9 / (2 \times 10^{12}) = \mathbf{0.3\text{ ms}}$로 줄어 $T_{\text{ideal}} = \mathbf{0.3\text{ ms}}$ (**정확히 2배 가속!**).
+
+
+---
+## [Chapter 03 Core Digest] Roofline과 Tiling (https://legato-user-group.github.io/tensor2silicon-lab/ch03/guide.html | Full Chapter: https://legato-user-group.github.io/tensor2silicon-lab/ch03/)
+
+# [핵심 압축 교안] Roofline과 Tiling — 산술 강도와 온칩 데이터 재사용
+
+---
+
+## 1. 큰 그림과 필수 수식: 산술 강도($I$)와 Roofline 모델
+
+> 📖 심화 학습 연결: [📘 심화 본문 3~4절(산술 강도와 Roofline 식) →](/ch03/#3-arithmetic-intensity-이동한-데이터로-얼마나-계산할까) · [📘 심화 본문 5절(Roofline 그래프 읽기) →](/ch03/#5-roofline-그래프-읽기)
+
+2장에서 배운 두 시간 모델 $T_{\text{ideal}} = \max(F/P,\; Q/\text{BW})$의 역수를 취해 **초당 달성 가능한 연산 처리율 상한 $R = F / T_{\text{ideal}}$** 로 정리하면, 하드웨어 스펙(`P`, `BW`)과 작업 특성(`I`)을 단 하나의 그래프로 통합하는 **Roofline 모델**이 탄생합니다.
+
+1. **산술 강도 (Arithmetic Intensity, `I`)** — *HBM에서 옮긴 1 Byte당 수행하는 연산 횟수*:
+   $$I = \frac{F}{Q} \quad [\text{FLOP/Byte}]$$
+2. **Roofline 성능 상한 (`R_max`)**:
+   $$R_{\text{max}}(I) = \frac{F}{\max(F/P,\; Q/\text{BW})} = \min\!\left(P,\; \text{BW} \times I\right)$$
+3. **하드웨어 분기점 (Ridge Point, `I*`)** — *경사면과 수평 지붕이 만나는 경계*:
+   $$I^* = \frac{P}{\text{BW}} \quad \begin{cases} I 
+
+![Roofline 성능 상한과 타일 크기별 이동](/assets/week04/roofline.svg)
+
+- **핵심 직관**: 하드웨어를 바꾸지 않더라도, 커널 구현에서 **온칩 데이터 재사용(Tiling)** 으로 분모 `Q`(HBM 이동량)를 줄이면 **산술 강도 `I`가 오른쪽으로 이동**하여 대역폭 경사면을 타고 올라가 피크 연산 지붕(`P`)에 도달할 수 있습니다!
+
+---
+
+## 2. Tiling의 원리: 무엇을 나누고 무엇을 유지하는가?
+
+> 📖 심화 학습 연결: [📘 심화 본문 6절(Tiling 원리) →](/ch03/#6-tiling은-무엇을-나누고-무엇을-유지할까) · [📘 심화 본문 7절(4×4 행렬곱 추적) →](/ch03/#7-계산-예제-1-44-행렬곱에서-읽기와-쓰기-세기)
+
+행렬곱 $C = A \times B$ (`[N, N] @ [N, N]`)의 총 연산량 $F = 2N^3$은 어떤 알고리즘 순서로 묶어도 단 1 FLOP도 변하지 않습니다. **Tiling**은 출력 행렬 `C`를 `t × t` 작은 타일로 쪼갠 뒤, **한 출력 타일을 완성할 때까지 필요한 `A`와 `B`의 작은 타일 조각들을 빠른 온칩 메모리(Shared Memory)에 올려두고 `t`번씩 재사용**하는 기법입니다.
+
+![4×4 행렬곱의 2×2 출력 타일 누적 과정](/assets/week04/tiling.svg)
+
+```mermaid
+flowchart LR
+    HBM[("느린 HBM전체 A, B 상주")] -->|"K축 단계마다 A[t×t], B[t×t] 1회씩만 로드"| SMEM["⚡ 온칩 Shared Memory로드한 원소 1개를 t개 출력 계산에 재사용!"]
+    SMEM -->|"t번 반복 참조"| REG["🎯 레지스터 누산기 C_tile[t×t]K축 끝까지 누적 유지 (HBM 왕복 없음)"]
+    REG -->|"완성 후 단 1회 기록"| OUT[("HBM 출력 C")]
+```
+
+- **재사용 없을 때(Naive)**: `C`의 원소 $N^2$개마다 길이 $N$인 행·열을 HBM에서 매번 다시 읽음 $\rightarrow Q_{\text{read}} = 2N^3 \times 4 = 8N^3\text{ Byte}$ ($I \approx 0.25\text{ FLOP/B}$, 극심한 대역폭 병목)
+- **`t × t` 정사각 타일링 적용 시** *(타일 간 캐시 공유 미포함 보수적 모델)*:
+  - 출력 타일 총개수 $= (N/t)^2$개
+  - 출력 타일 1개가 K축 전체를 돌며 읽는 양 $= (t \times N + N \times t) \times 4 = 8tN\text{ Byte}$
+  - **전체 HBM 입력 읽기량**: $\displaystyle Q_{\text{read}}(t) = \left(\frac{N}{t}\right)^2 \times 8tN = \mathbf{\frac{8N^3}{t}\text{ Byte}}$ 👉 **타일 한 변 `t`에 정확히 반비례(`1/t` 감소)!**
+
+---
+
+## 3. 대표 손계산 워크스루: `4096 × 4096` FP32 행렬곱
+
+> 📖 심화 학습 연결: [📘 심화 본문 8절(4096 행렬곱 성능 상한) →](/ch03/#8-계산-예제-2-40964096-행렬곱의-성능-상한) · [📘 심화 본문 9절(재사용 가정 비교) →](/ch03/#9-재사용-가정이-달라지면-산술-강도도-달라진다)
+
+- **공통 조건**: $N = 4096$, `FP32`(`4 Byte`), 가상 GPU **`P = 20 TFLOPs/s`**, **`BW = 1 TB/s`** $\implies$ **분기점 $I^* = 20\text{ FLOP/Byte}$**
+- **고정 연산량 & 연산 시간**: $F = 2 \times 4096^3 \approx 1.3744 \times 10^{11}\text{ FLOPs}$, $\;T_{\text{compute}} = F / P = \mathbf{6.872\text{ ms}}$
+- **고정 출력 쓰기량**: $Q_{\text{write}} = 4096^2 \times 4\text{ Byte} = 67,108,864\text{ Byte} \approx 0.0671\text{ GB}$ (`64 MiB`)
+
+| 타일 크기 (`t`) | 입력 읽기 $Q_{\text{read}} = 8N^3/t$ | 총 이동량 $Q = Q_{\text{read}} + Q_{\text{write}}$ | 산술 강도 $I = F/Q$ | 상한 처리율 $R_{\text{max}}$ | 이상적 시간 $T_{\text{ideal}}$ | 병목 판정 |
+| :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **재사용 없음** | `549.76 GB` (`512 GiB`) | `549.82 GB` | `0.25` | `0.25 TFLOPs/s` | `549.82 ms` | 🚧 대역폭 병목 |
+| **`t = 32`** | `17.18 GB` (`16 GiB`) | `17.25 GB` | `7.97` | `7.97 TFLOPs/s` | `17.25 ms` | 🚧 대역폭 병목 |
+| **`t = 64`** | `8.59 GB` (`8 GiB`) | `8.66 GB` | `15.88` | `15.88 TFLOPs/s` | `8.66 ms` | 🚧 대역폭 병목 |
+| **`t = 128`** | **`4.29 GB` (`4 GiB`)** | **`4.36 GB`** | **`31.51`** ($\ge 20$) | **`20.0 TFLOPs/s`** | **`6.872 ms`** | ⚡ **연산 병목 도달!** |
+
+- **결정적 해석**: `t = 32 → 64 → 128`로 키울수록 `Q`가 절반씩 줄어 속도가 가파르게 빨라지다가, **`t = 128`에서 $I = 31.51 \ge 20$이 되어 연산 지붕(`6.872 ms`)에 도달**합니다. 따라서 이 하드웨어에서는 `t = 256`으로 더 키워도 이상적 시간은 `6.872 ms` 아래로 내려가지 않습니다!
+
+---
+
+## 4. 왜 타일을 무한정 크게 잡을 수 없는가? (`BM×BN` vs `BK` 분리)
+
+> 📖 심화 학습 연결: [📘 심화 본문 10절(큰 타일의 비용) →](/ch03/#10-큰-타일의-저장-공간과-병렬성-비용) · [📘 심화 본문 11절(출력 타일과 K 폭 분리) →](/ch03/#11-출력-타일과-k-방향-폭을-나누어-보기)
+
+실제 GPU 커널에서는 정사각 `t × t × t` 대신 **출력 타일(`BM × BN`)** 과 **한 단계의 K축 누적 폭(`BK`)** 을 독립된 숫자로 쪼개서 설계합니다.
+
+| 제한 요인 / 설계 축 | 하드웨어에서 일어나는 일 | 실전 커널 설계 원칙 |
+| :--- | :--- | :--- |
+| **① 온칩 메모리 용량 한계** | 타일이 커지면 Shared Memory 입력 버퍼(`A[BM×BK] + B[BK×BN]`)와 레지스터 누산기(`C[BM×BN]`)가 SM 한도를 초과하거나 느린 HBM으로 **레지스터 스필(Spill)** 발생 | 출력 타일(`BM×BN`)은 크게 유지해 **산술 강도 `I`를 확보**하되, **`BK` 폭을 `16·32·64` 등으로 줄여** 1단계 Shared Memory 요구량을 한도 안에 맞춥니다! |
+| **② SM 병렬성(Occupancy) 저하** | 타일이 너무 크면 전체 블록 수 `(M/BM) × (N/BN)`가 줄어 일부 SM이 놀거나, 블록당 자원 점유가 커져 지연을 숨길 동시 실행 워프 수가 감소 | 행렬 크기(`M, N`)가 작을 때는 오히려 작은 타일(`32×32`, `64×64`)이 SM 전체에 일감을 고르게 분배해 더 빠릅니다. |
+
+- **일반 직사각 타일(`BM × BN × BK`, 원소당 $b$ Byte) 핵심 공식 요약**:
+  - **1단계 A+B 온칩 입력 버퍼 크기**: $S_{\text{1stage}} = (BM \times BK + BK \times BN) \times b\;\text{ [Byte]}$ *(👉 **`BK`에 비례!**)*
+  - **타일 간 캐시 미포함 이상적 HBM 입력 읽기량**: $\displaystyle Q_{\text{read}} = MNK \cdot b \cdot \left(\frac{1}{BM} + \frac{1}{BN}\right)$ *(👉 **`BK`와 무관, 오직 `BM, BN`이 결정!**)*
+
+---
+
+## 5. 자주 빠지는 오개념 Top 5
+
+> 📖 심화 학습 연결: [📘 심화 본문 13절(자주 생기는 오해와 그래프 점검) →](/ch03/#13-자주-생기는-오해와-그래프-점검)
+
+| 흔한 오해 (❌) | 정확한 실체 (✅) |
+| :--- | :--- |
+| **“산술 강도 `I`는 수식(행렬곱)이 정해지면 고정된 상수다”** | 같은 행렬곱이라도 재사용 없는 커널(`I ≈ 0.25`)과 `128×128` 타일 커널(`I ≈ 31.5`), L2 캐시 적중까지 포함한 실측 `I`는 모두 다릅니다. **분모 `Q`의 관찰 경계**를 항상 명시해야 합니다! |
+| **“Roofline 선 위에 점이 찍히면 무조건 그 성능이 그대로 나온다”** | Roofline은 **절대 넘을 수 없는 상한선(Ceiling)** 입니다. 분기 발산, 뱅크 충돌, 동기화 대기 등이 있으면 실제 커널 점은 지붕 훨씬 아래에 찍힙니다. |
+| **“대역폭 병목(`I  📖 원문 문제 & 상세 풀이: [📘 심화 본문 14~15절 →](/ch03/#14-연습문제-3개) *(공통 조건: `P = 20 TFLOPs/s`, `BW = 1 TB/s`, FP32 = `4 Byte`)*
+
+1. **하드웨어 변화와 Roofline 이동**: 연산량 `F = 10¹² FLOPs`, HBM 이동량 `Q = 100 GB`인 커널이 있습니다. ① 현재 산술 강도 `I`, 성능 상한 `R`, 이상적 시간 `T_ideal`을 구하고, ② `P`만 `40 TFLOPs/s`로 2배 늘릴 때와 ③ `BW`만 `2 TB/s`로 2배 늘릴 때 `T_ideal`과 분기점 `I*`가 각각 어떻게 바뀌는지 비교하세요.
+2. **온칩 입력 버퍼 한도 판정**: 3절의 `4096×4096` FP32 정사각 타일(`BK = t`) 후보 `t = 32, 64, 128` 가운데, 1단계 `A + B` 입력 타일 버퍼 합계 한도가 **`96 KiB`**(`98,304 Byte`) 이하인 가장 큰 후보를 고르고 그때의 이상적 실행 시간을 구하세요.
+3. **`BM×BN` 고정 시 `BK` 변경 효과**: `N = 4096`, FP32에서 출력 타일을 **`64 × 64`로 고정**한 채 `BK = 32`와 `BK = 64` 두 설정을 비교합니다. ① K축 루프 단계 수, ② 1단계 `A + B` 입력 버퍼 크기(`KiB`), ③ 전체 HBM 이동량 `Q`와 산술 강도 `I`가 각각 어떻게 달라지는지 구하세요.
+
+## 해답과 해설
+
+💡 연습문제 해답 및 상세 풀이 펼치기 (스스로 먼저 풀어본 뒤 클릭하세요)
+
+1. **문제 1 해답**
+   - **① 기본 조건**: $I = 10^{12} / 10^{11} = \mathbf{10\text{ FLOP/Byte}}$ ($ 96\text{ KiB}$ (한도 초과 ❌)
+   - 따라서 통과하는 가장 큰 정사각 후보는 **`t = 64`** 이며, 이상적 실행 시간은 **`8.66 ms`** 입니다. (만약 `128×128` 출력 타일을 유지하면서 `BK = 32`로 분리하면 버퍼가 $2 \times 128 \times 32 \times 4 = 32\text{ KiB} \le 96\text{ KiB}$가 되어 `6.872 ms` 달성이 가능해집니다!)
+
+3. **문제 3 해답**
+   - **① K축 단계 수 (`N / BK`)**: `BK = 32`일 때 **`128단계`**, `BK = 64`일 때 **`64단계`**.
+   - **② 1단계 A+B 입력 버퍼**: `BK = 32`일 때 $2 \times (64 \times 32) \times 4 = \mathbf{16\text{ KiB}}$, `BK = 64`일 때 $\mathbf{32\text{ KiB}}$ (2배 증가; 레지스터 누산기는 둘 다 $64 \times 64 \times 4 = 16\text{ KiB}$로 동일).
+   - **③ HBM 총 이동량과 산술 강도**: 출력 타일(`64×64`)이 같으므로 두 경우 모두 **$Q \approx 8.66\text{ GB}$, $I \approx 15.88\text{ FLOP/Byte}$, $T_{\text{ideal}} \approx 8.66\text{ ms}$로 완전히 동일**합니다!
+
+
+---
+## [Chapter 04 Core Digest] xPU를 어떻게 비교할 것인가 (https://legato-user-group.github.io/tensor2silicon-lab/ch04/guide.html | Full Chapter: https://legato-user-group.github.io/tensor2silicon-lab/ch04/)
+
+# [핵심 압축 교안] xPU를 어떻게 비교할 것인가 — 사양표에서 워크로드 실측까지
+
+---
+
+## 1. 큰 그림: GPU · TPU · NPU/LPU 3대 아키텍처 비교 축
+
+> 📖 심화 학습 연결: [📘 심화 본문 1~3절(하드웨어 구조 비교) →](/ch04/#3-하드웨어-구조-계산과-데이터-이동은-누가-맡을까) · [📘 심화 본문 5절(소프트웨어 실행 경로) →](/ch04/#5-소프트웨어와-실행-경로-같은-모델이-가속기까지-내려가는-과정)
+
+서로 다른 AI 가속기(`xPU`)는 마케팅 이름보다 **① 행렬·벡터 연산을 어떤 모양의 유닛이 수행하는가**, **② 온칩 메모리를 하드웨어 캐시가 관리하는가 컴파일러가 직접 스케줄링하는가**, **③ 제어 흐름을 얼마나 동적으로 처리하는가**라는 세 가지 구조 축으로 구분해야 본질이 보입니다.
+
+| 비교 축 | 범용 병렬 GPU (`NVIDIA H100/B200` 등) | 대규모 행렬 특화 TPU (`Google TPU v5e/v6e`) | 추론·도메인 특화 NPU / LPU |
+| :--- | :--- | :--- | :--- |
+| **핵심 실행 모델** | **SIMT** (수많은 워프/스레드 묶음을 하드웨어 스케줄러가 동적 교차 실행) | **거대 시스톨릭 배열(Systolic Array)** 기반 정형 블록 파이프라인 | 정적 데이터플로우 · 결정론적(Deterministic) 명령 스케줄링 |
+| **주력 연산 유닛** | SM 내부 **Tensor Core** (`16×8×16` 등 타일 MMA) + CUDA Core(ALU) | **MXU** (`128×128` 또는 `256×256` 시스톨릭 행렬기) + **VPU**(벡터) | 대규모 MAC 배열 + 온칩 벡터/활성화 전용 파이프라인 |
+| **온칩 메모리 제어** | 하드웨어 관리 **L1/L2 캐시** + 프로그래머 제어 **Shared Memory** 공존 | 하드웨어 데이터 캐시 대신 컴파일러(`XLA`)가 직접 배치하는 대용량 **VMEM** | 대용량 온칩 **SRAM 스크래치패드** 중심 (컴파일 시점 정적 할당) |
+| **유리한 워크로드** | 동적 분기·가변 길이·커스텀 커널 실험·범용 학습 및 추론 전반 | 정형화된 대규모 행렬곱·고정 shape 컴파일(`XLA`) 기반 학습·서빙 | 목표 모델 구조가 명확한 저지연 추론(Decode 등) 및 전력 효율 최적화 |
+| **대표 SW 진입점** | PyTorch(`Inductor`), CUDA, **Triton** | JAX / PyTorch-XLA → `StableHLO` → **`XLA`** → `PJRT` | 벤더 전용 그래프 컴파일러 (ONNX/MLIR 기반 정적 컴파일, `Legato` 등) |
+
+---
+
+## 2. 사양표(Spec-sheet) 숫자 해독: 브로셔에 숨은 5가지 전제 조건
+
+> 📖 심화 학습 연결: [📘 심화 본문 4절(성능표의 숫자 읽기) →](/ch04/#4-성능표의-숫자-읽기-조건이-붙은-처리율과-대역폭) · [📘 심화 본문 6절(비교 조건표 11항목) →](/ch04/#6-공동-활동-같은-작업의-비교-조건표-만들기)
+
+홍보 자료의 가장 큰 `TFLOPs/s` 또는 `TOPS` 숫자 하나만 가져와 `T_compute = F / P`에 대입하면 **최대 2~8배까지 성능이 부풀려지는 심각한 오류**가 발생합니다. 비교 전 반드시 아래 **5대 조건**을 동일하게 맞춰야 합니다.
+
+1. **수치 자료형 (Precision / Dtype)**: `FP32` vs `TF32` vs `BF16/FP16` vs `FP8` vs `INT8` — 비트가 절반이 될 때마다 피크 연산 수치는 보통 **2배씩 증가**합니다. 내 모델이 `BF16`이면 반드시 `BF16` 처리율을 읽어야 합니다.
+2. **구조적 희소성 (2:4 Sparsity 유무)**: 사양표 각주에 *“with sparsity”* 가 붙어 있다면 0이 절반인 특수 가중치를 가정해 **조밀(Dense) 행렬 대비 2배 부풀린 수치**입니다. 일반 모델 계산 시에는 반드시 **`÷ 2`(Dense 기준)** 로 환산합니다!
+3. **메모리 대역폭의 위치**: 수십 `TB/s`라고 적힌 숫자가 **온칩 SRAM 내부 대역폭**인지, 가중치를 읽어오는 **오프칩 HBM/LPDDR 대역폭**인지 구분해야 합니다.
+4. **메모리 용량 (Capacity Fit)**: 연산기가 아무리 빨라도 모델 가중치 + KV 캐시가 장치 메모리에 안 들어가면 다중 칩 분할 통신이나 호스트 오프로딩 비용이 지배합니다.
+5. **측정 경계 (Measurement Boundary)**: 순수 커널 시간인지, 첫 컴파일·호스트↔디바이스(`PCIe`) 전송·토크나이저까지 포함한 종단간(End-to-End) 시간인지 일치시켜야 합니다.
+
+---
+
+## 3. 대표 손계산 워크스루 2선: 역전 현상과 전송 경계
+
+> 📖 심화 학습 연결: [📘 심화 본문 7절(계산 예제 1: 장치 A vs B) →](/ch04/#7-계산-예제-1-연산-성능이-더-큰-장치가-항상-빠를까) · [📘 심화 본문 8절(계산 예제 2: 전체 응답 시간) →](/ch04/#8-계산-예제-2-장치-연산이-빠르면-전체-응답도-빠를까)
+
+### 3.1 예제 1 — 피크 연산 성능이 절반인 장치가 2배 이기는 경우
+
+| 가상 가속기 | 조밀 피크 연산 `P` | 메모리 대역폭 `BW` | 하드웨어 분기점 $I^* = P/\text{BW}$ |
+| :---: | :---: | :---: | :---: |
+| **장치 A (연산 특화형)** | **`200 TFLOPs/s`** | `1 TB/s` | `200 FLOP/Byte` |
+| **장치 B (대역폭 특화형)** | `100 TFLOPs/s` | **`2 TB/s`** | `50 FLOP/Byte` |
+
+- **작업 1 — 낮은 산술 강도 (`F = 10¹² FLOPs, Q = 100 GB` $\Rightarrow I = 10$, 예: 소배치 추론 / LLM Decode)**:
+  - **장치 A**: $\max(10^{12}/2\cdot 10^{14},\; 100/1000) = \max(5\text{ ms},\; 100\text{ ms}) = \mathbf{100\text{ ms}}$
+  - **장치 B**: $\max(10^{12}/10^{14},\; 100/2000) = \max(10\text{ ms},\; 50\text{ ms}) = \mathbf{50\text{ ms}}$ 👉 **피크 TFLOPs가 절반인 장치 B가 2배 승리!**
+- **작업 2 — 높은 산술 강도 (`F = 10¹⁴ FLOPs, Q = 100 GB` $\Rightarrow I = 1000$, 예: 대규모 행렬곱 / LLM Prefill)**:
+  - **장치 A**: $\max(500\text{ ms},\; 100\text{ ms}) = \mathbf{500\text{ ms}}$ 👉 **연산 병목 구간에서는 장치 A가 2배 승리!** (`장치 B`는 `1000 ms`)
+
+### 3.2 예제 2 — 커널은 5배 빨라졌는데 전체 응답은 왜 1.19배만 빨라질까? (Amdahl의 법칙)
+
+```mermaid
+flowchart LR
+    H2D["CPU → 장치 입력 복사(PCIe: 10 ms)"] --> K["⚡ 가속기 커널 실행기존 5 ms → 신형 1 ms (5배 단축!)"]
+    K --> D2H["장치 → CPU 결과 복사(PCIe: 10 ms)"]
+```
+
+- 매 요청마다 호스트↔장치 전송(`10 + 10 = 20 ms`)이 고정되어 있다면, 커널 실행을 `5 ms → 1 ms`로 5배 줄여도 전체 응답 시간은 **`25 ms → 21 ms` (`1.19배` 개선)** 에 그칩니다.
+- **엔지니어링 해법**: 가중치와 중간 텐서를 **장치 메모리에 상주(Device-resident)** 시키고 여러 단계를 파이프라인으로 묶어 PCIe 왕복 자체를 실행 루프 밖으로 빼내야 가속기 업그레이드 효과가 실감됩니다.
+
+---
+
+## 4. 실전 서비스 지표: LLM 추론(`TTFT` vs `TPOT`)과 에너지 효율
+
+> 📖 심화 학습 연결: [📘 심화 본문 9절(실제로 빠르다는 뜻: LLM 지표·비용·에너지) →](/ch04/#9-실제로-빠르다는-뜻-벤치마크-llm-지표-비용과-에너지)
+
+LLM 서빙에서는 하나의 요청 안에서도 **성격이 정반대인 두 단계**가 이어지므로 지표를 쪼개서 봐야 합니다.
+
+| 지표 (Metric) | 측정 구간 및 의미 | 산술 강도 `I` 특성 | 성능을 결정하는 핵심 하드웨어 스펙 |
+| :--- | :--- | :---: | :--- |
+| **`TTFT`** *(Time To First Token)* | 사용자 프롬프트 전체를 한 번에 처리해 **첫 토큰이 나올 때까지의 지연** (**Prefill** 단계) | **높음** (`[Seq, Hidden]` 큰 행렬곱) | **실효 연산 처리율 (`TFLOPs/s`)** 및 시퀀스 병렬 처리 능력 |
+| **`TPOT`** *(Time Per Output Token)* | 이후 **출력 토큰 1개씩 순차 생성할 때 걸리는 간격** (**Decode** 단계) | **매우 낮음** (토큰 1개 생성마다 수십 GB 가중치 + KV 캐시 로드) | **메모리 대역폭 (`TB/s`)** 및 온칩 SRAM 용량 |
+| **처리량 (`Throughput`)** | 초당 전체 시스템이 처리하는 총 토큰/요청 수 (`tokens/s`, `req/s`) | 배치 크기(`Batch`)가 커질수록 `I` 상승 | 메모리 용량(동시 KV 캐시 수용량) + 연산·대역폭 균형 |
+| **요청당 에너지 (`J/req`)** | $\displaystyle \frac{\text{평균 소비 전력 (W = J/s)}}{\text{유효 처리량 (req/s)}}$ | — | 단순히 전력(`W`)이 낮은 칩이 아니라, **단위 전력당 처리량이 높은 칩**이 에너지를 덜 씀! |
+
+---
+
+## 5. 자주 빠지는 오개념 Top 5
+
+> 📖 심화 학습 연결: [📘 심화 본문 12절(자주 생기는 오해와 비교표 점검) →](/ch04/#12-자주-생기는-오해와-비교표-점검)
+
+| 흔한 오해 (❌) | 정확한 실체 (✅) |
+| :--- | :--- |
+| **“`INT8 Sparse 400 TOPS` 칩이 `BF16 Dense 200 TFLOPs` 칩보다 2배 빠르다”** | 자료형(1B vs 2B)과 희소성(2배) 조건을 모두 맞추면 두 칩의 BF16 Dense 환산 연산급은 다르거나 오히려 역전될 수 있으며, 양자화 정확도 손실도 별개입니다. |
+| **“배치 크기 `Batch = 1` 지연시간이 가장 짧은 칩이 대규모 서빙 처리량도 1등이다”** | `Batch = 1`은 순수 대역폭(`BW`) 싸움이지만, 고배치 서빙은 메모리 용량(KV 캐시)과 연산 성능(`P`) 싸움으로 병목이 바뀝니다. |
+| **“소비 전력(`250 W`)이 낮은 가속기가 `400 W` 가속기보다 무조건 친환경·저전력이다”** | `250 W` 칩이 초당 50건을 처리(`5 J/건`)하고 `400 W` 칩이 초당 100건을 처리(`4 J/건`)한다면, 같은 일량을 끝내는 총에너지는 `400 W` 칩이 더 적게 듭니다! |
+| **“시뮬레이터(SCALE-Sim 등)나 CPU 에뮬레이터 시간을 실제 NPU 속도로 인용해도 된다”** | 시뮬레이터는 가정한 아키텍처의 사이클 추정치일 뿐이며, 런타임·드라이버·실제 메모리 컨트롤러 지연을 대체할 수 없습니다. |
+| **“하드웨어 스펙만 좋으면 어떤 모델이든 곧바로 제 성능이 나온다”** | 컴파일러(`XLA`, `Inductor`, 벤더 SDK)가 내 모델의 연산자를 Fusion·타일링하지 못해 CPU Fallback이 일어나면 사양표 성능의 10%도 못 낼 수 있습니다. |
+
+---
+
+## 6. 단원 핵심 자가 점검 연습문제 (3문항)
+
+> 📖 원문 문제 & 상세 풀이: [📘 심화 본문 13~14절 →](/ch04/#13-연습문제-3개)
+
+1. **사양표 숫자 비교 조건 맞추기**: 광고에 **“장치 X: `INT8 sparse 400 TOPS`”**, **“장치 Y: `BF16 dense 200 TFLOPs/s`”** 라고 적혀 있습니다. 이 숫자만으로 X가 2배 빠르다고 할 수 없는 이유와, 공정한 비교를 위해 맞춰야 할 조건 5가지를 말해보세요.
+2. **메모리 용량 제약 판정**: 3절의 장치 A(`P = 200 TFLOPs/s, BW = 1 TB/s, 메모리 용량 16 GB`)와 장치 B(`P = 100 TFLOPs/s, BW = 2 TB/s, 메모리 용량 64 GB`)에서 가중치와 필수 버퍼 합계가 **`40 GB`** 인 모델을 단일 장치 상주 조건으로 실행하려 합니다. 연산 집약 작업이라도 장치 A를 그대로 고를 수 있을까요?
+3. **전력과 요청당 에너지 계산**: 동일한 SLA와 정확도를 만족하는 두 시스템에서 **시스템 가**는 평균 전력 `400 W`로 `100 req/s`를 처리하고, **시스템 나**는 평균 전력 `250 W`로 `50 req/s`를 처리합니다. 각 시스템의 요청당 에너지(`J/req`)를 구하고 어느 쪽이 에너지 효율이 높은지 판정하세요.
+
+## 해답과 해설
+
+💡 연습문제 해답 및 상세 풀이 펼치기 (스스로 먼저 풀어본 뒤 클릭하세요)
+
+1. **문제 1 해답**
+   - 결론 내릴 수 없습니다! X는 `INT8`(정수 양자화) + `2:4 Sparsity`(2배 부풀림) 조건이고 Y는 `BF16` 조밀(Dense) 부동소수점 조건이라 단위 자체가 다릅니다.
+   - **맞춰야 할 5대 조건**: ① 수치 정밀도(`dtype`)와 모델 정확도(품질) 동등성, ② 조밀(Dense) vs 희소(Sparse) 조건, ③ 메모리 용량 및 오프칩 HBM 대역폭(`BW`), ④ 대상 워크로드와 배치 크기(Prefill vs Decode), ⑤ 측정 경계(워밍업 제외 여부, 호스트 전송 포함 여부, SLA 지연 제약).
+
+2. **문제 2 해답**
+   - 단일 장치 상주 조건에서는 장치 A(`16 GB`)에 `40 GB` 모델이 적재조차 되지 않으므로(`Out of Memory`), `P`가 아무리 높아도 선택할 수 없습니다.
+   - 장치 A를 쓰려면 ① 양자화(예: FP16→INT4)로 모델 크기를 `16 GB` 이하로 줄이거나(정확도 재검증 필요), ② 여러 대의 장치 A로 텐서/파이프라인 병렬 분할을 하거나, ③ CPU 메모리 오프로딩을 써야 하며, ②·③의 경우 단순 `max(F/P, Q/BW)` 모델에 **칩 간 통신 시간 또는 PCIe 전송 시간**을 반드시 추가해야 합니다.
+
+3. **문제 3 해답**
+   - $1\text{ W} = 1\text{ J/s}$이므로 요청당 에너지는 $\text{전력} \div \text{처리량}$입니다:
+     - **시스템 가**: $400\text{ J/s} \div 100\text{ req/s} = \mathbf{4.0\text{ J/request}}$
+     - **시스템 나**: $250\text{ J/s} \div 50\text{ req/s} = \mathbf{5.0\text{ J/request}}$
+   - **결론**: 순간 소비 전력(`W`)은 시스템 나가 낮지만, 더 빨리 많은 요청을 처리하는 **시스템 가가 요청 1건당 에너지를 20% 더 적게 소비(`4.0 J` vs `5.0 J`)** 합니다! (단, 야간 유휴 시간 비중이 크다면 유휴 전력(Idle Power) 조건도 함께 검토해야 합니다.)
+
+
+---
+## [Chapter 05 Core Digest] Python에서 Triton 커널로 (https://legato-user-group.github.io/tensor2silicon-lab/ch05/guide.html | Full Chapter: https://legato-user-group.github.io/tensor2silicon-lab/ch05/)
+
+# [핵심 압축 교안] Python에서 Triton 커널로 — 블록 프로그래밍과 Fused Softmax
+
+---
+
+## 1. 패러다임 전환: 스레드가 아니라 ‘블록(Tile)’으로 생각하기
+
+> 📖 심화 학습 연결: [📘 심화 본문 3절(블록 단위 프로그래밍 모델) →](/ch05/#3-블록-단위-프로그래밍-모델-스레드가-아니라-블록으로-생각하기) · [📘 심화 본문 4절(포인터 연산과 마스킹) →](/ch05/#4-포인터-연산과-마스킹-나누어떨어지지-않는-마지막-블록)
+
+전통적인 CUDA가 개별 스레드 하나(`threadIdx.x`)가 스칼라 원소 하나를 집어 오는 방식이라면, **Triton**은 **프로그램 인스턴스 하나(`tl.program_id`)가 길이 `BLOCK_SIZE`인 벡터/타일 블록 전체를 한꺼번에 다루는 모델(`Blocked Program, Scalar Threads`)** 입니다.
+
+| 비교 항목 | CUDA 프로그래밍 모델 | Triton 프로그래밍 모델 (`@triton.jit`) |
+| :--- | :--- | :--- |
+| **프로그래머가 짜는 단위** | 개별 스레드 (`tid = blockIdx.x * blockDim.x + threadIdx.x`) | **프로그램 인스턴스 블록** (`pid = tl.program_id(0)`) |
+| **인덱스 변수의 형태** | 단일 정수 스칼라 (`int tid`) | **1D/2D 오프셋 벡터** (`offsets = pid * BLOCK + tl.arange(0, BLOCK)`) |
+| **경계 밖 보호 방식** | 스레드별 분기문 (`if (tid 
+
+- **1차원 블록 인덱싱 3줄 공식** (전체 원소 수 `N`, 블록 크기 `BLOCK_SIZE: tl.constexpr`):
+  1. **실행 그리드 개수**: $\text{grid} = \left(\lceil N / \text{BLOCK\_SIZE} \rceil,\right) =$ `(triton.cdiv(N, BLOCK_SIZE),)`
+  2. **오프셋 벡터 생성**: `offsets = pid * BLOCK_SIZE + tl.arange(0, BLOCK_SIZE)`
+  3. **경계 마스크**: `mask = offsets 
+
+---
+
+## 2. 왜 Vector Add는 비슷하고 Softmax는 4배 빨라지는가?
+
+> 📖 심화 학습 연결: [📘 심화 본문 5절(Vector Add 비교) →](/ch05/#5-vector-add는-왜-pytorch와-속도가-비슷할까) · [📘 심화 본문 6절(Fused Softmax 데이터 이동) →](/ch05/#6-커널-결합과-hbm-왕복-softmax에서-차이가-커지는-이유)
+
+- **단일 Vector Add (`Z = X + Y`)**: PyTorch 기본 `x + y`든 Triton `add_kernel`이든 제거할 중간 텐서가 전혀 없습니다. 둘 다 필수 이동량인 **`X` 읽기(`1N`) + `Y` 읽기(`1N`) + `Z` 쓰기(`1N`) = `3N` 원소**만 HBM과 주고받으므로 속도가 거의 동일합니다.
+- **행 단위 Softmax (`[M, N]` 행렬)**: 수치 안정성을 포함한 $\text{Softmax}(x_i) = \frac{e^{x_i - m}}{\sum_j e^{x_j - m}}$ ($m = \max_j x_j$)는 **5단계 연산**으로 이루어져 있어 분리 실행과 결합 실행의 격차가 극적으로 벌어집니다!
+
+**① ❌ PyTorch 기본 분리 실행 (`naive_softmax`) — 주요 큰 텐서 기준 총 `8MN` 원소 HBM 이동!**
+
+```mermaid
+flowchart LR
+    K1["1. row_maxX 읽기 (1MN)"] --> K2["2. X - max읽기 1MN · 쓰기 1MN"]
+    K2 --> K3["3. exp(...)읽기 1MN · 쓰기 1MN"]
+    K3 --> K4["4. sum(...)읽기 1MN"]
+    K4 --> K5["5. 나눗셈 출력읽기 1MN · 쓰기 1MN"]
+```
+
+**② ✅ Triton 단일 결합 커널 (`softmax_kernel`) — 총 `2MN` 원소 HBM 이동 (`4배` 절감!)**
+
+```mermaid
+flowchart LR
+    F1["한 행(길이 N)을 HBM에서 단 1회 읽기 (1MN)"] --> F2["⚡ 온칩 SRAM / 레지스터 내부에서max → 뺄셈 → exp → sum → 나눗셈 전 과정 즉시 완료!"]
+    F2 --> F3["최종 확률 행만 단 1회 쓰기 (1MN)"]
+```
+
+| 실행 경로 (`[M, N]` FP32 행렬) | HBM 읽기 원소 | HBM 쓰기 원소 | 총 HBM 이동 바이트 `Q` | 이론적 대역폭 속도비 |
+| :--- | :---: | :---: | :---: | :---: |
+| **`naive_softmax` (5개 커널 분리)** | `5 MN` | `3 MN` *(+ 작은 축약 `2M`)* | **약 `32 MN Byte`** | `1.0x` (기준) |
+| **Triton Fused Softmax (단일 커널)** | **`1 MN`** | **`1 MN`** | **`8 MN Byte`** | **약 `4.0x` 가속!** |
+
+---
+
+## 3. 핵심 코드 해부: 행 단위 리덕션과 `-inf` 패딩의 비밀
+
+> 📖 심화 학습 연결: [📘 심화 본문 7절(행 단위 리덕션과 패딩값) →](/ch05/#7-행-단위-리덕션과-패딩값-한-행을-블록-하나에-담기) · [📘 심화 본문 8절(블록 인덱싱 공동 활동) →](/ch05/#8-공동-활동-블록-인덱싱과-fused-softmax의-데이터-이동-비교)
+
+2차원 행렬 `[M, N]`에서 프로그램 인스턴스 하나(`row_idx = tl.program_id(0)`)가 **한 행 전체**를 맡도록 하려면 `BLOCK_SIZE = triton.next_power_of_2(N)`으로 잡습니다(예: `N = 781`이면 `BLOCK_SIZE = 1024`, 남는 `243`칸은 패딩).
+
+```python
+@triton.jit
+def softmax_kernel(output_ptr, input_ptr, input_row_stride, output_row_stride, n_cols, BLOCK_SIZE: tl.constexpr):
+    row_idx = tl.program_id(0)                                          # 1) 이 인스턴스가 담당할 행 번호 (0 ~ M-1)
+    row_start_ptr = input_ptr + row_idx * input_row_stride              # 2) 해당 행의 시작 메모리 주소
+    col_offsets = tl.arange(0, BLOCK_SIZE)                              # 3) [0, 1, ..., BLOCK_SIZE - 1] 열 벡터
+    mask = col_offsets  📖 심화 학습 연결: [📘 심화 본문 9절(정확도 검증과 벤치마크) →](/ch05/#9-정확도-검증과-벤치마크-무엇을-확인하고-어느-시간을-잴까)
+
+1. **비정렬 크기(`1823 × 781`) 정확도 검증 먼저!**: `1024 × 1024`처럼 딱 떨어지는 크기만 테스트하면 `mask`나 `stride` 버그가 숨겨집니다. 반드시 2의 거듭제곱이 아닌 행·열 크기로 `torch.allclose(y_triton, y_torch, atol=1e-2, rtol=0)`를 먼저 통과시킵니다.
+2. **워밍업과 동기화가 내장된 `triton.testing.do_bench(fn)` 사용**: 첫 호출의 `@triton.jit` 컴파일 시간을 자동 분리(`warmup`)하고 GPU 이벤트 타이머로 순수 커널 반복 실행 중앙값을 측정합니다.
+3. **실효 대역폭(`Effective Bandwidth`) 환산 공식**:
+   $$\text{Effective BW (GB/s)} = \frac{2 \times M \times N \times \text{element\_bytes}}{t_{\text{ms}} \times 10^{-3} \times 10^9}$$
+   *(주의: 분자에는 패딩된 `BLOCK_SIZE`가 아니라 **알고리즘상 꼭 필요한 유효 원소 수 `2MN`** 을 넣어야 분리 실행·PyTorch 내장 커널과 공정한 비교가 됩니다!)*
+
+---
+
+## 5. 자주 빠지는 오개념 Top 5
+
+> 📖 심화 학습 연결: [📘 심화 본문 12절(자주 생기는 오해와 측정 점검) →](/ch05/#12-자주-생기는-오해와-측정-점검)
+
+| 흔한 오해 (❌) | 정확한 실체 (✅) |
+| :--- | :--- |
+| **“`BLOCK_SIZE = 1024`는 GPU 스레드 1,024개를 뜻한다”** | `BLOCK_SIZE`는 **데이터 원소 개수**입니다! 실제 스레드 수는 `num_warps × 32`(예: `4 warps = 128 스레드`)로 결정되며 스레드 하나가 여러 원소를 분담합니다. |
+| **“`BLOCK_SIZE = 1000`처럼 아무 숫자나 넣어도 된다”** | `tl.arange(0, BLOCK_SIZE)`는 `BLOCK_SIZE`가 **2의 거듭제곱(`128, 256, 512, 1024...`)인 컴파일 상수(`tl.constexpr`)** 여야 컴파일됩니다. |
+| **“마스크로 가려진 패딩 칸도 HBM 바이트 `Q`에 다 포함해 대역폭을 계산한다”** | 유효 대역폭(`GB/s`)의 분자는 항상 **논리적으로 꼭 필요한 유효 입출력 바이트(`2MN × bytes`)** 기준으로 통일해야 공정합니다. |
+| **“행 길이 `N`이 100만 개여도 한 블록에 다 넣으면 된다”** | 한 행 전체를 온칩 SRAM에 올리는 단일 블록 구조는 SM당 Shared Memory/레지스터 한계(보통 수만 원소 이내)를 넘으면 `OutOfResources`가 나며, 긴 행은 타일 순회 **Online Softmax**로 확장해야 합니다. |
+| **“커널 안에서 Python `if`문으로 원소별 분기를 짜면 된다”** | 벡터 블록의 원소별 조건 처리는 Python 스칼라 `if`가 아니라 `mask`와 `tl.where(cond, a, b)`로 작성해야 합니다. |
+
+---
+
+## 6. 단원 핵심 자가 점검 연습문제 (3문항)
+
+> 📖 원문 문제 & 상세 풀이: [📘 심화 본문 13~14절 →](/ch05/#13-연습문제-3개)
+
+1. **블록 인덱싱 손계산 (`n_elements = 98,432`)**: 길이 `98,432`인 FP32 벡터를 `BLOCK_SIZE = 1024`로 처리할 때 ① `grid` 크기, ② 마지막 인스턴스(`pid = grid - 1`)에서 유효 원소 개수와 마스킹으로 가려지는 빈자리 개수를 구하세요.
+2. **비정렬 행렬(`1823 × 781`) Softmax 이동량**: `M = 1823, N = 781` FP32(`4B`) 행렬에 대해 ① `BLOCK_SIZE = next_power_of_2(781)`과 행당 패딩 슬롯 수, ② `naive_softmax`(`8MN` 기준)와 결합 커널(`2MN`)의 논리적 HBM 이동량(`MB`, $10^6$ 기준)을 구하세요.
+3. **실효 대역폭 계산**: `M = 4096, N = 1024` FP32(`4B`) Softmax를 측정했더니 `naive_softmax`는 `0.200 ms`, Triton 결합 커널은 `0.050 ms`가 나왔습니다. 알고리즘 유효 입출력(`2MN × 4 Byte`) 기준으로 두 구현의 실효 처리 대역폭(`GB/s`)을 각각 구하세요.
+
+## 해답과 해설
+
+💡 연습문제 해답 및 상세 풀이 펼치기 (스스로 먼저 풀어본 뒤 클릭하세요)
+
+1. **문제 1 해답**
+   - $98,432 = 96 \times 1024 + 128$이므로 ① **`grid = (97,)`** (`pid = 0 ~ 96`).
+   - ② 마지막 인스턴스(`pid = 96`)는 오프셋 `98,304 ~ 99,327`을 가리키며, 이 중 **`128개`만 유효(`mask=True`)** 하고 나머지 **`896개`는 마스킹(`mask=False`)** 됩니다.
+
+2. **문제 2 해답**
+   - ① $512
+
+
+---
+## [Chapter 06 Core Digest] Tiled MatMul과 컴파일 과정 (https://legato-user-group.github.io/tensor2silicon-lab/ch06/guide.html | Full Chapter: https://legato-user-group.github.io/tensor2silicon-lab/ch06/)
+
+# [핵심 압축 교안] Tiled MatMul과 컴파일 과정 — 2D 타일에서 GPU 기계어까지
+
+---
+
+## 1. 3장 타일 수식이 실제 Triton 코드 10줄이 되는 과정
+
+> 📖 심화 학습 연결: [📘 심화 본문 3절(2차원 포인터 블록과 K축 누적) →](/ch06/#3-2차원-포인터-블록과-k축-누적-3장-타일-수식이-코드의-어느-줄이-될까)
+
+3장에서 손으로 유도했던 **출력 타일 고정 + K축 부분곱 누적** 구조는 Triton에서 **2차원 브로드캐스팅(`[:, None]`, `[None, :]`)** 과 **`tl.dot` 누적 루프**로 1:1 대응됩니다.
+
+```python
+# 1) 2D 시작 포인터 블록 생성: [BM, 1] 행 벡터 + [1, BK] 열 벡터 -> [BM, BK] 2차원 주소 행렬!
+a_ptrs = a_ptr + (offs_am[:, None] * stride_am + offs_k[None, :] * stride_ak)
+b_ptrs = b_ptr + (offs_k[:, None] * stride_bk + offs_bn[None, :] * stride_bn)
+
+# 2) 온칩 레지스터 누산기: 입력이 FP16이어도 정밀도 손실 방지를 위해 반드시 FP32로 누적!
+accumulator = tl.zeros((BLOCK_SIZE_M, BLOCK_SIZE_N), dtype=tl.float32)
+
+# 3) K축 타일 전진 루프: HBM 왕복 없이 온칩에서 K / BK 회 부분 행렬곱 누적
+for k in range(0, tl.cdiv(K, BLOCK_SIZE_K)):
+    a = tl.load(a_ptrs, mask=offs_k[None, :]  HBM 단 1회 기록!
+c = accumulator.to(tl.float16)
+tl.store(c_ptrs, c, mask=(offs_cm[:, None]  📖 심화 학습 연결: [📘 심화 본문 4절(프로그램 실행 순서와 L2 캐시) →](/ch06/#4-프로그램-실행-순서와-l2-캐시grouped-ordering-같은-타일-크기인데-왜-실행-순서가-성능을-바꿀까)
+
+타일 크기(`BM, BN, BK`)와 총 연산량(`2MNK`)을 **전혀 바꾸지 않고**, 단지 1차원 `pid`를 2차원 타일 좌표 `(pid_m, pid_n)`에 배정하는 **실행 순서만 바꿨는데도 HBM 트래픽이 크게 줄어듭니다.** 그 비결은 여러 SM이 공유하는 **칩 레벨 L2 캐시**입니다!
+
+| 비교 예시: `9개` 출력 블록을 동시 실행할 때 (`9×9` 타일 그리드) | 동시에 읽어야 하는 고유 입력 타일 수 | L2 캐시 적중률 및 HBM 부하 |
+| :--- | :---: | :--- |
+| **❌ 단순 Row-major 순서** (`0행`의 열 `0~8`번 9개 블록) | `A` 행 타일 `1`개 + `B` 열 타일 `9`개 = **`10`타일** | 열 종류가 너무 넓어져 `B` 타일들이 L2 캐시에서 쉽게 밀려남(Eviction) |
+| **✅ Grouped Ordering (`GROUP_SIZE_M = 3`)** (`3×3` 정사각 구역 9개 블록) | `A` 행 타일 `3`개 + `B` 열 타일 `3`개 = **`6`타일 (`40%` 감소!)** | 인접한 블록들이 같은 `A` 3줄·`B` 3열을 L2에서 집중 공유해 HBM 재로드 급감! |
+
+---
+
+## 3. `@triton.autotune`과 다중 버퍼 파이프라인 손계산
+
+> 📖 심화 학습 연결: [📘 심화 본문 5절(메타파라미터와 자동 튜닝) →](/ch06/#5-메타파라미터와-자동-튜닝tritonautotune-타일-크기와-파이프라인-설정은-어떻게-고를까) · [📘 심화 본문 6절(4096 FP16 타일 후보 손계산) →](/ch06/#6-계산-예제-2-40964096-fp16-tiled-matmul에서-타일-설정과-온칩-메모리roofline-비교)
+
+비동기 복사(`cp.async`)로 **“다음 K 타일을 HBM에서 가져오는 동안 현재 K 타일을 Tensor Core로 계산”** 하려면 온칩 Shared Memory에 여러 단계(`num_stages`)의 원형 버퍼를 잡아야 합니다.
+
+- **5대 핵심 메타파라미터**: `BLOCK_SIZE_M`, `BLOCK_SIZE_N`, `BLOCK_SIZE_K` (타일 형상) · `GROUP_SIZE_M` (L2 순서) · `num_stages` (비동기 파이프라인 깊이) · `num_warps` (블록당 워프 수 = `num_warps × 32` 스레드)
+- **다중 스테이지 Shared Memory 요구량 공식** (원소당 $b$ Byte, 본문 기준 모형):
+  $$S_{\text{1stage}} = (BM \cdot BK + BK \cdot BN) \times b, \qquad S_{\text{pipe}} = \text{num\_stages} \times S_{\text{1stage}}$$
+  *(※ 실제 Triton GPU 백엔드 TTGIR에서는 레지스터 선적재 덕분에 `num_stages - 1`칸 순환 버퍼로 최적화 할당되기도 하나, 설계 한도 검산 시 위 식으로 안전 여유를 확인합니다.)*
+
+### 대표 손계산 비교: `4096 × 4096` FP16(`2B`) 행렬곱 세 후보 판정
+*(가상 GPU 조건: `P = 120 TFLOPs/s`, `BW = 1.5 TB/s` $\Rightarrow$ **분기점 $I^* = 80\text{ FLOP/Byte}$**, 블록당 Shared Memory 한도 **`96 KiB`**)*
+
+| 후보 설정 (`BM × BN × BK, stages`) | 1단계 버퍼 $S_{\text{1stage}}$ | 파이프라인 버퍼 $S_{\text{pipe}}$ | `96 KiB` 한도 판정 | 산술 강도 $I$ (L2 미포함) | Roofline 상한 & 판정 |
+| :--- | :---: | :---: | :---: | :---: | :--- |
+| **후보 1** (`64×32×32, 5 stg`) | `6 KiB` | `30 KiB` | ✅ 통과 | `21.3` ($ 📖 심화 학습 연결: [📘 심화 본문 7절(컴파일 파이프라인과 IR 계층) →](/ch06/#7-triton-컴파일-파이프라인과-ir-계층-python-함수는-어떤-단계를-거쳐-gpu-기계어가-될까) · [📘 심화 본문 8절(컴파일 산출물과 TFLOPs/s 읽기) →](/ch06/#8-컴파일-산출물-확인과-벤치마크-생성된-ir과-tflopss는-어떻게-읽어야-할까)
+
+왜 단일 중간 표현이 아니라 **다단계 IR(Multi-Level IR, MLIR)** 로 조금씩 낮추며(Lowering) 번역할까요? 각 단계가 결정하는 관심사를 분리해야 새로운 GPU 세대(`A100 sm_80` vs `RTX 5090 sm_120`)에도 상위 커널 코드를 고치지 않고 대응할 수 있기 때문입니다!
+
+```mermaid
+flowchart LR
+    S1["1. Python AST@triton.jit 함수"] --> S2["2. TTIR (tt Dialect)하드웨어 독립순수 블록 텐서 연산"]
+    S2 --> S3["3. TTGIR (ttg Dialect)★ 핵심 분기점!#mma·#shared 레이아웃비동기 복사 삽입"]
+    S3 --> S4["4. LLVM IR개별 스레드 포인터·NVVM Intrinsic 풀림"]
+    S4 --> S5["5. NVIDIA PTX가상 ISA 어셈블리cp.async · mma.sync"]
+    S5 --> S6["6. CUBIN / SASS실제 실리콘 기계어LDGSTS · HMMA"]
+```
+
+| 단계 | IR 명칭 | 이 단계에서 새롭게 결정·삽입되는 핵심 요소 | 대응 코드 / 명령어 키워드 (`compiled.asm[...]`) |
+| :---: | :--- | :--- | :--- |
+| **Stage 2** | **`TTIR`** | 하드웨어 무관 블록 텐서 형태와 제어 흐름만 표현 | `tt.load`, `tt.dot`, `tensor` (레이아웃 없음) |
+| **Stage 3** | **`TTGIR`** | **워프 분할(`#mma`), Shared Memory 스위즐(`#shared`), 다중 버퍼 비동기 파이프라인 최초 도입!** | `#ttg.nvidia_mma`, `ttg.local_alloc`, `ttg.async_copy_global_to_local` |
+| **Stage 4** | **`LLVM IR`** | 블록 추상화가 사라지고 개별 스레드의 레지스터 조각·주소 연산으로 완전 분해 | `@llvm.nvvm.cp.async.*`, 인라인 어셈블리 호출 |
+| **Stage 5** | **`PTX`** | NVIDIA 가상 어셈블리 수준에서 비동기 복사·행렬 로드·Tensor Core 명령 개수 확인 가능 | `cp.async.cg.shared.global`, `ldmatrix.sync`, `mma.sync.aligned.m16n8k16` |
+| **Stage 6** | **`SASS`** | 물리 레지스터(`R0~R255`) 할당 완료 및 실제 스트리밍 멀티프로세서 기계어 실행 | `LDGSTS` (글로벌→Shared 직행), `LDSM`, `HMMA.16816.F32` |
+
+---
+
+## 5. 자주 빠지는 오개념 Top 5 & 차세대 IR(`Legato`) 전망
+
+> 📖 심화 학습 연결: [📘 심화 본문 11절(자주 생기는 오해) →](/ch06/#11-자주-생기는-오해와-문제-찾기) · [📘 심화 본문 1.5·14.3절(Legato 확장 전망) →](/ch06/#14-핵심-질문으로-스스로-설명하고-점검하기)
+
+| 흔한 오해 (❌) | 정확한 실체 (✅) |
+| :--- | :--- |
+| **“Grouped Ordering은 연산 횟수(FLOPs)를 줄여준다”** | 연산 횟수는 100% 동일합니다. 동시 실행 블록들의 **L2 캐시 적중률**을 높여 HBM 재읽기를 줄이는 기법입니다. |
+| **“`@triton.autotune`을 붙이면 단 1번 실행할 때도 무조건 빠르다”** | 첫 호출 시 모든 후보 Config를 컴파일·벤치마크하느라 수백 `ms`~수 초의 탐색 비용이 들므로, **반복 실행 횟수가 손익분기점을 넘을 때** 이득입니다! |
+| **“행렬곱 벤치마크도 Softmax처럼 `GB/s`로만 평가하면 된다”** | 타일 행렬곱은 **연산 병목(Compute-bound)** 이 목표이므로 $\text{TFLOPs/s} = \frac{2MNK \times 10^{-12}}{t_{\text{sec}}}$ 지표로 피크 연산 달성률을 읽어야 합니다. |
+| **“`TTIR`만 봐도 Tensor Core(`HMMA`)가 쓰였는지 알 수 있다”** | `TTIR`은 하드웨어 독립 표현입니다. 실제 Tensor Core 매핑 여부는 반드시 **`TTGIR`(`#mma`) → `PTX`(`mma.sync`) → `SASS`(`HMMA`)** 에서 확인해야 합니다. |
+
+- **🌐 책 전체를 마무리하는 확장 시선 (Toward `Legato` IR)**: Triton이 *“개발자에게는 블록 수준 Python DSL을 제공하고, MLIR 다단계 하향 변환으로 GPU 세부 제어를 자동화”* 했듯, GPU를 넘어 국산 AI 반도체(LPU/NPU 등)와 이기종 가속기 생태계에서도 밑바닥 어셈블리 재작성 없이 하드웨어 잠재력을 끌어내려면 **알고리즘과 하드웨어 매핑·스케줄을 깔끔히 연결하는 개방형 저수준 IR(`Legato`)** 이 필수적입니다.
+
+---
+
+## 6. 단원 핵심 자가 점검 연습문제 (3문항)
+
+> 📖 원문 문제 & 상세 풀이: [📘 심화 본문 12~13절 →](/ch06/#12-연습문제-3개)
+
+1. **비정렬 행렬(`500 × 600 × 300`) 경계 계산**: `BM = 128, BN = 128, BK = 64` 설정으로 `A[500, 300] @ B[300, 600]`을 실행할 때 ① `num_pid_m`, `num_pid_n`, 전체 `grid` 크기, K 루프 반복 횟수를 구하고, ② 마지막 K 단계(`k = 4`)에서 유효 K축 폭과 `other = 0.0` 패딩 폭을 구하세요.
+2. **8×8 그리드 L2 그룹핑 손계산**: `num_pid_m = 8, num_pid_n = 8` 행렬곱에서 처음 **8개 프로그램 인스턴스(`pid = 0 ~ 7`)** 가 동시 실행될 때, ① Row-major 순서와 ② `GROUP_SIZE_M = 4` 순서에서 각각 필요한 `A` 행 타일 종류 수 + `B` 열 타일 종류 수의 합을 비교하세요.
+3. **오토튜닝 손익분기점 계산**: `4096³` FP16 행렬곱(`F = 2 × 4096³ ≈ 137.44 GFLOPs`)에서 고정 설정은 탐색 비용 `0 ms`에 실행당 `1.6000 ms`가 걸리고, 오토튜닝 설정은 최초 탐색에 `900 ms`가 드는 대신 실행당 `0.6872 ms`가 걸립니다. ① 오토튜닝 최적 설정의 달성 `TFLOPs/s`와, ② 총 소요 시간 기준으로 오토튜닝이 고정 설정보다 유리해지는 **최소 반복 실행 횟수 $R$** 을 구하세요.
+
+## 해답과 해설
+
+💡 연습문제 해답 및 상세 풀이 펼치기 (스스로 먼저 풀어본 뒤 클릭하세요)
+
+1. **문제 1 해답**
+   - ① $\text{num\_pid\_m} = \lceil 500/128 \rceil = \mathbf{4}$, $\;\text{num\_pid\_n} = \lceil 600/128 \rceil = \mathbf{5} \implies$ 전체 **`grid = 20개`**, K 루프 반복 횟수 $= \lceil 300/64 \rceil = \mathbf{5\text{회}}$ (`k = 0 ~ 4`).
+   - ② 마지막 단계 `k = 4`에서 남은 길이는 $300 - 4 \times 64 = \mathbf{44}$이므로, `offs_k`(`0 ~ 63`) 중 **`44개`는 유효 원소**를 읽고 나머지 **`20개`는 `other = 0.0`** 으로 채워져 내적 누산에 영향을 주지 않습니다.
+
+2. **문제 2 해답**
+   - **① Row-major (`0행`의 열 `0~7`번 8개 블록)**: `A` 행 타일 `1`종류 + `B` 열 타일 `8`종류 = **총 `9`타일**.
+   - **② `GROUP_SIZE_M = 4` (`행 0~3 × 열 0~1`의 `4×2` 구역 8개 블록)**: `A` 행 타일 `4`종류 + `B` 열 타일 `2`종류 = **총 `6`타일 (`9 → 6`, 33.3% 감소!)**.
+
+3. **문제 3 해답**
+   - ① 달성 처리율 $= \frac{2 \times 4096^3 \times 10^{-12}}{0.6872 \times 10^{-3}} = \frac{0.137439}{0.0006872} \approx \mathbf{200.0\text{ TFLOPs/s}}$ *(고정 설정 `1.6000 ms`는 약 `85.9 TFLOPs/s` → 반복 실행 속도 `2.33배` 향상)*.
+   - ② 손익분기 부등식: $900 + 0.6872 R  900 \implies R > 985.98$. 따라서 **최소 `986회` 이상 반복 실행**할 때부터 최초 탐색 비용(`900 ms`)을 완전히 회수하고 총 시간에서도 이득이 됩니다!
+
+
+---
+## [Glossary] AI 컴파일러·GPU 커널 핵심 용어 사전 (https://legato-user-group.github.io/tensor2silicon-lab/intro/glossary.html)
+
+# 📖 AI 컴파일러·GPU 커널 핵심 용어 사전 (43선)
+
+> **『Tensor2Silicon: AI 모델에서 가속기 커널까지』** 전 6장에 등장하는 **AI 실행 스택·메모리 계층·Roofline·타일링·xPU 아키텍처·Triton 및 다단계 IR 핵심 개념 43선**을 한눈에 찾고 해당 장의 본문과 15분 압축 교안으로 바로 이동할 수 있는 기술 레퍼런스입니다.
+
+  🧭 처음 방문하셨나요? 내 직무에 맞는 추천 학습 순서와 자주 묻는 질문부터 확인해 보세요!
+  ❓ 직무별 독서 로드맵 &amp; FAQ 열기 →
+
+---
+
+## 1. 실행 스택 & 컴파일러 프레임워크 (Execution Stacks)
+
+### AI 실행 스택 5대 계층 (5-Layer AI Execution Stack)
+- **영문 표기 / 키워드**: `Model → Graph/IR → Compiler → Runtime → Silicon`
+- **핵심 정의**: 텐서 수식 한 줄이 실제 가속기 하드웨어에서 실행되기까지 거치는 다섯 단계(① 모델·텐서 연산, ② 계산 그래프·IR, ③ 컴파일러 최적화, ④ 비동기 런타임, ⑤ 온칩 메모리·실리콘 유닛)를 일컫습니다. 성능 병목이 어느 계층에서 발생하는지 분리 진단하는 핵심 기준점입니다.
+- **관련 장 바로가기**: [⚡ Ch.01 압축](../ch01/guide) · [📘 Ch.01 본문](../ch01/)
+
+### Eager 실행 vs 그래프 컴파일 (Eager Mode vs Graph Compilation)
+- **영문 표기 / 키워드**: `Define-by-Run vs Ahead/Just-In-Time Graph Capture`
+- **핵심 정의**: Eager 모드는 Python 인터프리터가 연산을 만날 때마다 개별 커널을 즉시 호출해 디버깅이 쉽지만 중간 텐서의 HBM 왕복과 런치 오버헤드가 누적됩니다. 반면 그래프 컴파일(`torch.compile`, `jax.jit`)은 전체 연산 흐름을 IR로 먼저 포착해 연산자 결합(Fusion)과 메모리 재배치를 수행합니다.
+- **관련 장 바로가기**: [⚡ Ch.01 압축](../ch01/guide) · [📘 Ch.01 본문](../ch01/)
+
+### TorchDynamo & AOTAutograd
+- **영문 표기 / 키워드**: `PyTorch 2.0 Bytecode Capture & Ahead-of-Time Autograd`
+- **핵심 정의**: `torch.compile`의 프론트엔드로, TorchDynamo가 CPython 프레임 평가 시점에 바이트코드를 분석해 FX 그래프를 추출하고 지원 불가 구문에서는 Graph Break를 일으킵니다. 이어 AOTAutograd가 순전파와 역전파 그래프를 미리 추적해 저수준 기본 연산(PrimTorch/ATen)으로 분해합니다.
+- **관련 장 바로가기**: [⚡ Ch.01 압축](../ch01/guide) · [📘 Ch.01 본문](../ch01/)
+
+### TorchInductor
+- **영문 표기 / 키워드**: `PyTorch 2.0 Default Compiler Backend`
+- **핵심 정의**: PyTorch 2.0의 기본 컴파일러 백엔드로, 분해된 ATen/Prim IR 위에서 루프 수준 스케줄링과 커널 퓨전을 수행한 뒤 GPU 타겟에서는 고성능 **Triton** 커널을, CPU 타겟에서는 C++/OpenMP 코드를 자동 생성합니다.
+- **관련 장 바로가기**: [⚡ Ch.01 압축](../ch01/guide) · [📘 Ch.01 본문](../ch01/)
+
+### OpenXLA & StableHLO
+- **영문 표기 / 키워드**: `Accelerated Linear Algebra & Portable High-Level Operations IR`
+- **핵심 정의**: JAX·TensorFlow·PyTorch/XLA가 공유하는 개방형 ML 컴파일러 생태계입니다. 프레임워크의 연산 그래프를 버전 호환성이 보장되는 `StableHLO` IR로 직렬화한 뒤, XLA 컴파일러가 타겟 GPU·TPU에 맞춘 타일링·퓨전·버퍼 할당 바이너리를 생성합니다.
+- **관련 장 바로가기**: [⚡ Ch.01 압축](../ch01/guide) · [📘 Ch.01 본문](../ch01/)
+
+### Modular MAX & Mojo
+- **영문 표기 / 키워드**: `MLIR-Native Execution Engine & Systems Programming Language`
+- **핵심 정의**: 처음부터 다단계 중간 표현(**MLIR**) 위에서 설계된 통합 추론·컴파일 스택과 시스템 프로그래밍 언어입니다. Python 문법 호환성을 유지하면서도 컴파일 타임 메타프로그래밍과 SIMD·타일 제어를 단일 언어(`Mojo`) 안에서 직접 기술합니다.
+- **관련 장 바로가기**: [⚡ Ch.01 압축](../ch01/guide) · [📘 Ch.01 본문](../ch01/)
+
+### Epilogue Fusion (에필로그 결합)
+- **영문 표기 / 키워드**: `GEMM + Bias + Activation Single-Kernel Fusion`
+- **핵심 정의**: `Y = ReLU(X @ W + b)`처럼 대규모 행렬곱(GEMM) 직후에 뒤따르는 편향 덧셈·활성화 함수를 별도 커널로 분리하지 않고, 누산기 레지스터에 결과가 살아 있을 때 바로 계산해 최종 결과만 HBM에 한 번 기록하는 핵심 최적화입니다.
+- **관련 장 바로가기**: [⚡ Ch.01 압축](../ch01/guide) · [📘 Ch.02 본문](../ch02/)
+
+### 비동기 디스패치 & 스트림 (Asynchronous Dispatch & Stream)
+- **영문 표기 / 키워드**: `Host-Device Queueing & Synchronization`
+- **핵심 정의**: CPU(호스트)가 GPU(디바이스) 작업 큐(Stream)에 커널 실행 명령만 등록하고 완료를 기다리지 않은 채 즉시 다음 Python 줄로 넘어가는 실행 방식입니다. 따라서 GPU 커널 시간을 정확히 측정하려면 반드시 `torch.cuda.synchronize()` 또는 디바이스 이벤트 타이머를 사용해야 합니다.
+- **관련 장 바로가기**: [⚡ Ch.01 압축](../ch01/guide) · [⚡ Ch.05 압축](../ch05/guide)
+
+### Legato IR
+- **영문 표기 / 키워드**: `Open Low-Level Intermediate Representation for Heterogeneous xPUs`
+- **핵심 정의**: 이기종 국산 AI 반도체(NPU)와 GPU 생태계 파편화를 줄이기 위해 연구·개발 중인 개방형 저수준 중간 표현(IR) 체계로, 상위 컴파일러 스택과 다양한 실리콘 백엔드 사이의 공통 최적화 계층을 지향합니다.
+- **관련 장 바로가기**: [📖 책 소개](./overview) · [📘 Ch.01 본문](../ch01/)
+
+---
+
+## 2. 커널 실행 시간 & 메모리 계층 (Memory Hierarchy & Bottlenecks)
+
+### FLOPs (부동소수점 연산 수) vs FLOP/s (초당 연산 처리율)
+- **영문 표기 / 키워드**: `Floating-Point Operations vs Operations Per Second`
+- **핵심 정의**: `FLOPs`(소문자 s)는 특정 워크로드가 수행해야 하는 **총 연산 횟수(일감의 양)**이고, `TFLOP/s`(또는 TFLOPS)는 하드웨어가 1초에 처리할 수 있는 **연산 속도**입니다. $M \times K$와 $K \times N$ 행렬곱의 총 연산량은 곱셈과 덧셈을 합쳐 $F = 2MNK$ FLOPs입니다.
+- **관련 장 바로가기**: [⚡ Ch.02 압축](../ch02/guide) · [📘 Ch.02 본문](../ch02/)
+
+### 메모리 이동량 Q (HBM Data Traffic)
+- **영문 표기 / 키워드**: `Bytes Read + Bytes Written across Off-Chip Memory`
+- **핵심 정의**: 커널 실행 중 오프칩 메모리(HBM/GDDR)에서 읽어온 바이트 수와 기록한 바이트 수의 총합($Q = Q_{\text{read}} + Q_{\text{write}}$)입니다. 원소 수가 같더라도 `FP32`(4B), `FP16`/`BF16`(2B), `INT8`(1B) 등 데이터 타입(`dtype`) 크기에 비례해 달라집니다.
+- **관련 장 바로가기**: [⚡ Ch.02 압축](../ch02/guide) · [📘 Ch.02 본문](../ch02/)
+
+### Compute-Bound (연산 병목) vs Memory-Bound (메모리 병목)
+- **영문 표기 / 키워드**: `Compute-Limited vs Bandwidth-Limited Execution`
+- **핵심 정의**: 연산 시간($t_{\text{comp}} = F / P_{\text{peak}}$)이 데이터 이동 시간($t_{\text{mem}} = Q / \text{BW}$)보다 길면 **Compute-Bound**, 반대이면 **Memory-Bound**입니다. Vector Add·ReLU·LayerNorm·Softmax·LLM Decode는 대표적인 Memory-Bound 연산이며, 대규모 행렬곱(GEMM)은 타일링을 통해 Compute-Bound 영역에 도달합니다.
+- **관련 장 바로가기**: [⚡ Ch.02 압축](../ch02/guide) · [📘 Ch.02 본문](../ch02/)
+
+### HBM (고대역폭 메모리) vs 온칩 SRAM (Shared Memory / VMEM)
+- **영문 표기 / 키워드**: `Off-Chip 1T1C Stacked DRAM vs On-Chip 6T SRAM`
+- **핵심 정의**: HBM은 커패시터 기반(1T1C) 적층 DRAM으로 수십~수백 GB 용량을 제공하지만 연산 유닛과 멀고 대역폭이 수 TB/s 수준입니다. 반면 칩 내부 SRAM(GPU Shared Memory/Register, TPU VMEM)은 6-트랜지스터(6T) 구조로 용량은 수십 MB 이하로 작지만 수십 TB/s 이상의 초고속 접근을 제공합니다.
+- **관련 장 바로가기**: [⚡ Ch.02 압축](../ch02/guide) · [🧑‍🔬 박준 물리구조 해부](../ch02/researchers/junpark)
+
+### Kernel Fusion (커널 결합 / 연산자 퓨전)
+- **영문 표기 / 키워드**: `Multi-Operator Single-Kernel Execution`
+- **핵심 정의**: 연속된 여러 연산을 하나의 커널로 묶어, 앞 연산의 출력 텐서를 HBM에 저장하지 않고 온칩 레지스터·SRAM 위에서 바로 다음 연산의 입력으로 소비하는 기법입니다. 총 FLOPs는 그대로여도 HBM 왕복 바이트($Q$)와 커널 런치 횟수를 극적으로 줄여 Memory-Bound 구간에서 수 배의 가속을 만듭니다.
+- **관련 장 바로가기**: [⚡ Ch.02 압축](../ch02/guide) · [⚡ Ch.05 압축](../ch05/guide)
+
+### Kernel Launch Overhead (커널 런치 오버헤드)
+- **영문 표기 / 키워드**: `Fixed Per-Kernel Dispatch Latency`
+- **핵심 정의**: 커널 하나를 디바이스에 시작할 때마다 발생하는 수 마이크로초($\mu\text{s}$) 내외의 고정 지연 시간입니다. 작은 텐서에 수십 개의 자잘한 커널을 실행하면 실제 연산·메모리 시간보다 런치 오버헤드가 전체 실행 시간을 지배하게 됩니다.
+- **관련 장 바로가기**: [⚡ Ch.02 압축](../ch02/guide) · [📘 Ch.02 본문](../ch02/)
+
+### 실효 대역폭 (Effective Memory Bandwidth)
+- **영문 표기 / 키워드**: `Achieved Useful Bytes / Measured Kernel Time`
+- **핵심 정의**: 알고리즘상 꼭 필요한 최소 HBM 읽기·쓰기 바이트 수($Q_{\text{min}}$)를 실측 커널 시간($t_{\text{measured}}$)으로 나눈 값($\text{BW}_{\text{eff}} = Q_{\text{min}} / t$)입니다. 하드웨어 피크 대역폭 대비 몇 %를 달성했는지 평가하는 Memory-Bound 커널의 핵심 성적표입니다.
+- **관련 장 바로가기**: [⚡ Ch.05 압축](../ch05/guide) · [📘 Ch.05 본문](../ch05/)
+
+### CUDA Graph (그래프 기반 런치 오버헤드 제거)
+- **영문 표기 / 키워드**: `Static Kernel Sequence Capture & Single-Launch Replay`
+- **핵심 정의**: 수십~수백 개의 작은 커널 호출 순서를 미리 하나의 실행 그래프로 녹화(Capture)해 두었다가, 추론 시 CPU 디스패치 한 번으로 전체 시퀀스를 재생(Replay)함으로써 Python 및 드라이버 런치 오버헤드를 제거하는 런타임 기법입니다.
+- **관련 장 바로가기**: [⚡ Ch.01 압축](../ch01/guide) · [⚡ Ch.02 압축](../ch02/guide)
+
+---
+
+## 3. Roofline 모델 & 타일링 최적화 (Roofline & Tiling)
+
+### 산술 강도 (Arithmetic Intensity, I = F / Q)
+- **영문 표기 / 키워드**: `FLOPs per Byte Transferred from HBM`
+- **핵심 정의**: 오프칩 메모리(HBM)에서 데이터 1 Byte를 옮길 때마다 수행하는 부동소수점 연산 수($I = F / Q$, 단위: `FLOP/Byte`)입니다. 데이터 재사용이 많을수록 분모 $Q$가 줄어들어 산술 강도 $I$가 높아집니다.
+- **관련 장 바로가기**: [⚡ Ch.03 압축](../ch03/guide) · [📘 Ch.03 본문](../ch03/)
+
+### 하드웨어 분기점 (Ridge Point, I*)
+- **영문 표기 / 키워드**: `Peak Compute / Peak Memory Bandwidth`
+- **핵심 정의**: 가속기의 피크 연산 성능($P_{\text{peak}}$)을 피크 메모리 대역폭($\text{BW}_{\text{peak}}$)으로 나눈 비율($I^* = P_{\text{peak}} / \text{BW}_{\text{peak}}$)입니다. 예컨대 NVIDIA A100 FP16 Tensor Core(`312 TFLOP/s`, `2.0 TB/s`)의 분기점은 약 `156 FLOP/Byte`이며, 커널의 산술 강도가 $I  I^*$이면 Compute-Bound가 됩니다.
+- **관련 장 바로가기**: [⚡ Ch.03 압축](../ch03/guide) · [📘 Ch.03 본문](../ch03/)
+
+### Roofline 성능 상한 모델 (Roofline Performance Model)
+- **영문 표기 / 키워드**: `P_attainable = min(P_peak, I × BW_peak)`
+- **핵심 정의**: 가로축에 산술 강도($I$), 세로축에 달성 가능 성능($P$)을 놓아 대각선 메모리 지붕($I \times \text{BW}_{\text{peak}}$)과 수평 연산 지붕($P_{\text{peak}}$) 중 더 낮은 값으로 하드웨어 이론 상한을 시각화하는 모델입니다.
+- **관련 장 바로가기**: [⚡ Ch.03 압축](../ch03/guide) · [📘 Ch.03 본문](../ch03/)
+
+### 2D Block Tiling (2차원 블록 타일링)
+- **영문 표기 / 키워드**: `Output-Stationary / Tile-Based Matrix Multiplication`
+- **핵심 정의**: 출력 행렬 $C$를 $B_M \times B_N$ 타일로 나누고, 필요한 $A$($B_M \times B_K$)와 $B$($B_K \times B_N$) 조각을 온칩 SRAM(Shared Memory)에 불러와 타일 내부 원소들이 수십~수백 번 공유 재사용하게 만드는 핵심 기법입니다. 정사각 타일 크기 $T$를 쓰면 HBM 읽기량이 약 $1/T$로 줄어들어 산술 강도가 $T$배 상승합니다.
+- **관련 장 바로가기**: [⚡ Ch.03 압축](../ch03/guide) · [⚡ Ch.06 압축](../ch06/guide)
+
+### 온칩 용량 제약과 점유율 역설 (SRAM Capacity & Occupancy Trade-off)
+- **영문 표기 / 키워드**: `Shared Memory / Register Limit vs Active Warps per SM`
+- **핵심 정의**: 타일 크기($B_M, B_N, B_K$)와 파이프라인 단계(`num_stages`)를 무작정 키우면 블록당 요구하는 Shared Memory나 레지스터가 SM 한도를 초과해 컴파일이 실패(`OutOfResources`)하거나, 동시에 상주 가능한 블록 수(Occupancy)가 급감해 지연 은닉 능력이 떨어지는 현상입니다.
+- **관련 장 바로가기**: [⚡ Ch.03 압축](../ch03/guide) · [⚡ Ch.06 압축](../ch06/guide)
+
+### SM 워프 점유율 (Warp Occupancy)
+- **영문 표기 / 키워드**: `Active Warps / Maximum Supported Warps per SM`
+- **핵심 정의**: 하나의 SM이 하드웨어적으로 동시에 유지할 수 있는 최대 워프 수 대비 현재 활성화된 워프 비율입니다. 메모리 지연 은닉에 도움을 주지만, 점유율 100%가 항상 최고 성능을 뜻하지는 않으며 레지스터·타일 재사용률과의 균형이 더 중요합니다.
+- **관련 장 바로가기**: [⚡ Ch.03 압축](../ch03/guide) · [⚡ Ch.06 압축](../ch06/guide)
+
+### FlashAttention (IO-Aware 타일링 어텐션)
+- **영문 표기 / 키워드**: `Tiled Online-Softmax Attention Avoiding O(N^2) HBM Materialization`
+- **핵심 정의**: 거대한 $N \times N$ 어텐션 점수 행렬을 HBM에 한 번도 기록하지 않고, $Q, K, V$ 블록을 온칩 SRAM에 타일 단위로 불러와 Online Softmax 보정식과 행렬곱을 단일 융합 커널 안에서 끝내는 대표적인 Roofline·타일링 응용 알고리즘입니다.
+- **관련 장 바로가기**: [⚡ Ch.03 압축](../ch03/guide) · [⚡ Ch.05 압축](../ch05/guide)
+
+---
+
+## 4. xPU 아키텍처 비교 & LLM 추론 병목 (xPU & LLM Serving)
+
+### SIMT (Single Instruction, Multiple Threads)
+- **영문 표기 / 키워드**: `GPU Streaming Multiprocessor Execution Model`
+- **핵심 정의**: NVIDIA·AMD GPU의 실행 방식으로, 32개(또는 64개) 스레드를 하나의 **워프(Warp)**로 묶어 동일 명령어를 실행하되 각 스레드가 독립된 레지스터와 주소를 가집니다. 워프 스케줄러가 수십 개 워프를 사이클마다 전환해 메모리 지연을 감춥니다.
+- **관련 장 바로가기**: [⚡ Ch.04 압축](../ch04/guide) · [📘 Ch.04 본문](../ch04/)
+
+### Systolic Array (시스톨릭 어레이, MXU)
+- **영문 표기 / 키워드**: `2D Spatial MAC Pipeline in Google TPU & NPUs`
+- **핵심 정의**: Google TPU의 행렬 곱셈 유닛(MXU)과 다수 NPU가 채택한 2차원 격자 연산기입니다. 중간 결과를 매번 레지스터나 캐시에 쓰지 않고 인접 연산기(PE)로 심장 박동처럼 직접 흘려보내, 정형 대규모 행렬곱에서 제어 오버헤드와 전력 소모를 대폭 줄입니다.
+- **관련 장 바로가기**: [⚡ Ch.04 압축](../ch04/guide) · [📘 Ch.04 본문](../ch04/)
+
+### NPU / LPU (특화 신경망·언어 추론 가속기)
+- **영문 표기 / 키워드**: `Domain-Specific Neural / Language Processing Unit`
+- **핵심 정의**: 범용 스레드 제어와 하드웨어 캐시 일관성 회로를 덜어내는 대신 대용량 온칩 SRAM과 컴파일러 정적 스케줄링(DMA + 타일 파이프라인)에 집중한 도메인 특화 가속기입니다. 워크로드 형상이 하드웨어 데이터플로우와 맞을 때 뛰어난 전성비와 예측 가능한 지연 시간을 보입니다.
+- **관련 장 바로가기**: [⚡ Ch.04 압축](../ch04/guide) · [📘 Ch.04 본문](../ch04/)
+
+### 2:4 Sparsity 스펙시트 함정 (Dense vs Sparse Peak TFLOPS)
+- **영문 표기 / 키워드**: `Structured Sparsity Spec Sheet Pitfall`
+- **핵심 정의**: 벤더 홍보 자료에 기재된 피크 연산 수치에 `with 2:4 Sparsity` 각주가 붙어 있다면, 일반 밀집(Dense) 모델을 돌릴 때의 실제 이론 상한은 그 **절반(1/2)**입니다. 가속기를 공정하게 비교할 때는 반드시 동일 정밀도(`Dense BF16/FP16` 등)로 정규화해야 합니다.
+- **관련 장 바로가기**: [⚡ Ch.04 압축](../ch04/guide) · [📘 Ch.04 본문](../ch04/)
+
+### LLM Prefill (TTFT) vs Decode (TPOT)
+- **영문 표기 / 키워드**: `Time-To-First-Token (Compute-Bound) vs Time-Per-Output-Token (Memory-Bound)`
+- **핵심 정의**: LLM 추론에서 입력 프롬프트 토큰 전체를 한 번에 행렬-행렬 곱(GEMM)으로 처리하는 **Prefill** 단계는 산술 강도가 높아 **Compute-Bound**이며 첫 토큰 지연(`TTFT`)을 좌우합니다. 반면 토큰을 하나씩 생성하며 거대한 가중치와 KV Cache를 매 스텝 읽어야 하는 **Decode** 단계는 산술 강도가 극도로 낮아 **HBM 대역폭(Memory-Bound)**이 생성 속도(`TPOT`)를 결정합니다.
+- **관련 장 바로가기**: [⚡ Ch.04 압축](../ch04/guide) · [📘 Ch.04 본문](../ch04/)
+
+### KV Cache & Memory Wall
+- **영문 표기 / 키워드**: `Autoregressive Attention Key-Value Tensor Footprint`
+- **핵심 정의**: 자기회귀 디코딩 중 이전 토큰들의 Key·Value 텐서를 재계산하지 않기 위해 HBM에 저장해 두는 캐시입니다. 컨텍스트 길이와 배치 크기가 커질수록 KV Cache 용량과 읽기 트래픽이 폭증하여 가속기 메모리 용량·대역폭 한계(Memory Wall)의 주원인이 됩니다.
+- **관련 장 바로가기**: [⚡ Ch.04 압축](../ch04/guide) · [📘 Ch.04 본문](../ch04/)
+
+### 양자화 (FP8 · INT8 · Weight-Only W4A16)
+- **영문 표기 / 키워드**: `Precision Reduction for Compute & Memory-Bandwidth Acceleration`
+- **핵심 정의**: 가중치와 활성화를 `FP8`/`INT8`로 낮추면 저정밀도 Tensor Core를 활용해 **Prefill(연산 병목)** 처리량까지 2배 이상 높일 수 있고, 가중치만 4비트로 압축하는 `W4A16`은 HBM 가중치 읽기량($Q$)을 1/4로 줄여 **Decode(대역폭 병목)** 속도를 크게 끌어올립니다.
+- **관련 장 바로가기**: [⚡ Ch.02 압축](../ch02/guide) · [⚡ Ch.04 압축](../ch04/guide)
+
+---
+
+## 5. Triton 커널 프로그래밍 & 다단계 컴파일러 IR (Triton & MLIR)
+
+### Triton 블록 프로그래밍 모델 (SPMD Block-Level DSL)
+- **영문 표기 / 키워드**: `Single Program, Multiple Data on Tile Blocks (@triton.jit)`
+- **핵심 정의**: 개별 스레드 인덱스(`threadIdx.x`)를 직접 다루는 CUDA C++와 달리, 프로그래머는 데이터 블록(타일) 단위의 포인터 배열과 연산만 Python(`@triton.jit`)으로 기술하고 블록 내부의 워프 분할·메모리 병합·Shared Memory 배치는 컴파일러에 맡기는 생산적 커널 개발 모델입니다.
+- **관련 장 바로가기**: [⚡ Ch.05 압축](../ch05/guide) · [📘 Ch.05 본문](../ch05/)
+
+### tl.program_id · tl.arange · 경계 마스킹 (Boundary Masking)
+- **영문 표기 / 키워드**: `Block Offset Calculation & Out-of-Bounds Guard`
+- **핵심 정의**: `pid = tl.program_id(0)`로 현재 프로그램 인스턴스 번호를 얻고 `offs = pid * BLOCK_SIZE + tl.arange(0, BLOCK_SIZE)`로 원소 오프셋 벡터를 만듭니다. 텐서 길이가 `BLOCK_SIZE`의 배수가 아닐 때 범위 밖 메모리를 건드리지 않도록 `mask = offs < N`을 `tl.load`/`tl.store`에 전달합니다.
+- **관련 장 바로가기**: [⚡ Ch.05 압축](../ch05/guide) · [📘 Ch.05 본문](../ch05/)
+
+### 리덕션 항등원 패딩 (Neutral Padding: -inf vs 0.0)
+- **영문 표기 / 키워드**: `Safe Padding Values for Softmax Max & Sum Reductions`
+- **핵심 정의**: 블록 크기를 2의 거듭제곱으로 맞출 때 남는 패딩 칸에 `0.0`을 넣으면, 음수 입력 행의 최댓값(`tl.max`)이 `0`으로 오염되거나 `exp(0) = 1`이 분모 합산에 더해져 Softmax 결과가 틀어집니다. 따라서 최댓값/지수 리덕션 전 패딩 값(`other`)에는 반드시 `-float('inf')`를 지정해야 `exp(-inf) = 0`이 되어 정확도가 보존됩니다.
+- **관련 장 바로가기**: [⚡ Ch.05 압축](../ch05/guide) · [📘 Ch.05 본문](../ch05/)
+
+### Fused Softmax & Online Softmax
+- **영문 표기 / 키워드**: `Single-Pass / Single-Kernel Row-Wise Softmax`
+- **핵심 정의**: 분리된 PyTorch 기본 구현에서는 최댓값 추출·뺄셈·지수·합산·나눗셈마다 HBM을 약 `8MN` 바이트 왕복하지만, Triton Fused Softmax는 한 행을 온칩 SRAM/레지스터에 한 번만 읽어와 모든 리덕션을 마치고 결과만 기록(`2MN`)해 HBM 이동량을 1/4로 줄입니다. 행이 온칩 용량보다 길 때는 스트리밍 보정식을 쓰는 Online Softmax로 확장합니다.
+- **관련 장 바로가기**: [⚡ Ch.05 압축](../ch05/guide) · [🧑‍🔬 박준 Online Softmax](../ch05/researchers/junpark)
+
+### 2차원 포인터 브로드캐스팅 (2D Pointer Broadcasting)
+- **영문 표기 / 키워드**: `offs_m[:, None] * stride_m + offs_k[None, :] * stride_k`
+- **핵심 정의**: Triton에서 `[BM, 1]` 열 벡터와 `[1, BK]` 행 벡터를 더하는 브로드캐스팅 수식만으로 `[BM, BK]` 2차원 메모리 주소 타일 전체를 한 번에 생성하는 관용구입니다. 루프마다 `a_ptrs += BK * stride_ak`처럼 포인터 타일 전체를 K축으로 전진시킵니다.
+- **관련 장 바로가기**: [⚡ Ch.06 압축](../ch06/guide) · [📘 Ch.06 본문](../ch06/)
+
+### Grouped Ordering (GROUP_SIZE_M, L2 캐시 재사용)
+- **영문 표기 / 키워드**: `Swizzled Program ID Scheduling for L2 Cache Hit Rate`
+- **핵심 정의**: 출력 타일 크기($B_M, B_N$)를 바꾸지 않고 프로그램 실행 순서(`pid` → `pid_m, pid_n` 매핑)만 `GROUP_SIZE_M`개 행씩 묶어 순회하는 스케줄링 기법입니다. 동시에 실행되는 SM들이 좁은 영역의 $A$ 행 타일과 $B$ 열 타일을 칩 공유 **L2 캐시**에서 함께 재사용하게 만들어 실효 HBM 읽기 트래픽을 크게 줄입니다.
+- **관련 장 바로가기**: [⚡ Ch.06 압축](../ch06/guide) · [🧑‍🔬 김신곤 L2 손계산](../ch06/researchers/singon)
+
+### FP32 누산기 (FP32 Accumulator in Mixed-Precision GEMM)
+- **영문 표기 / 키워드**: `acc = tl.zeros((BM, BN), dtype=tl.float32)`
+- **핵심 정의**: 입력 행렬 $A, B$가 `FP16`이나 `BF16`이더라도 수천 번의 내적 덧셈이 누적되는 동안 정밀도 손실과 오버플로를 막기 위해 누산기(`acc`)는 `FP32` 레지스터로 유지하고, K 루프가 모두 끝난 에필로그 시점에 출력 타입으로 변환해 저장하는 표준 설계입니다.
+- **관련 장 바로가기**: [⚡ Ch.06 압축](../ch06/guide) · [📘 Ch.06 본문](../ch06/)
+
+### Software Pipelining (num_stages) & @triton.autotune
+- **영문 표기 / 키워드**: `Multi-Stage Async Copy Overlap & Empirical Config Search`
+- **핵심 정의**: `num_stages`는 현재 타일을 Tensor Core에서 계산하는 동안 다음 $K$ 단계 타일을 HBM에서 Shared Memory로 미리 비동기 복사(`cp.async`)하기 위한 다중 버퍼 단계 수입니다. `@triton.autotune`은 하드웨어마다 다른 최적의 `(BM, BN, BK, num_warps, num_stages)` 조합을 실제 입력 크기에서 벤치마크해 자동 선택합니다.
+- **관련 장 바로가기**: [⚡ Ch.06 압축](../ch06/guide) · [📘 Ch.06 본문](../ch06/)
+
+### Shared Memory Bank Conflict & Swizzling (뱅크 충돌 회피)
+- **영문 표기 / 키워드**: `XOR Address Swizzling in TTGIR (#shared)`
+- **핵심 정의**: GPU Shared Memory는 32개 뱅크로 나뉘어 있어 한 워프의 여러 스레드가 같은 뱅크의 서로 다른 주소를 동시에 읽으면 직렬화(Bank Conflict)되어 대역폭이 급락합니다. Triton 컴파일러는 `TTGIR` 단계에서 행·열 비트를 XOR로 섞는 **Swizzle 레이아웃**을 자동 적용해 충돌 없이 Tensor Core로 데이터를 공급합니다.
+- **관련 장 바로가기**: [⚡ Ch.06 압축](../ch06/guide) · [🧑‍🔬 송무복 A100 IR 실측](../ch06/researchers/mbsong)
+
+### TTIR (Triton IR)
+- **영문 표기 / 키워드**: `Hardware-Independent MLIR Dialect for Tile Programs`
+- **핵심 정의**: Python `@triton.jit` AST에서 처음 변환되는 하드웨어 독립적 MLIR 방언입니다. `tt.load`, `tt.dot`, `scf.for`처럼 타일/텐서 수준의 연산 의미만 담고 있으며 아직 워프 분배나 Shared Memory 스위즐 정보는 포함하지 않습니다.
+- **관련 장 바로가기**: [⚡ Ch.06 압축](../ch06/guide) · [📘 Ch.06 본문](../ch06/)
+
+### TTGIR (TritonGPU IR)
+- **영문 표기 / 키워드**: `Target-Aware Layout, Warp & Async Pipeline MLIR Dialect`
+- **핵심 정의**: TTIR에 타겟 GPU 아키텍처 정보를 입힌 핵심 최적화 계층입니다. `#blocked`, `#mma`(Tensor Core 프래그먼트 배치), `#shared`(뱅크 충돌 회피 Swizzle 레이아웃) 인코딩과 `ttg.local_alloc`, 비동기 파이프라인 명령이 이 단계에서 결정됩니다.
+- **관련 장 바로가기**: [⚡ Ch.06 압축](../ch06/guide) · [🧑‍🔬 송무복 A100 IR 실측](../ch06/researchers/mbsong)
+
+### LLVM IR · PTX · SASS
+- **영문 표기 / 키워드**: `Low-Level Compiler IR → Virtual GPU ISA → Native Silicon Machine Code`
+- **핵심 정의**: `TTGIR`이 레지스터·포인터 중심의 `LLVM IR`(NVVM)로 내려간 뒤, NVIDIA 가상 어셈블리인 **`PTX`**(`cp.async`, `mma.sync.aligned.m16n8k16...`)를 거쳐 최종적으로 해당 GPU 아키텍처(`sm_80` A100, `sm_120` RTX 5090 등) 실리콘이 직접 실행하는 기계어 **`SASS`**(`HMMA`, `LDGSTS`, `LDS`)로 컴파일됩니다.
+- **관련 장 바로가기**: [⚡ Ch.06 압축](../ch06/guide) · [🧑‍🔬 박준 RTX 5090 실측](../ch06/researchers/junpark)
+
+---
+
+
+---
+## [FAQ] 자주 묻는 질문 & 독서 로드맵 (https://legato-user-group.github.io/tensor2silicon-lab/intro/faq.html)
+
+# ❓ 자주 묻는 질문 (FAQ) & 직무별 독서 로드맵
+
+**『Tensor2Silicon: AI 모델에서 가속기 커널까지』**를 가장 빠르게 활용하는 **4가지 직무별 추천 코스**와, 엔지니어들이 가장 자주 검색하고 질문하는 **핵심 기술 Q&A 14선**을 정리했습니다.
+
+---
+
+## 🗺️ 직무·목적별 추천 독서 로드맵 (Reading Tracks)
+
+| 독자 유형 | 추천 완주 경로 | 예상 소요 시간 | 핵심 달성 목표 |
+| :--- | :--- | :---: | :--- |
+| **⚡ 바쁜 실무자 · 전체 조감 코스** | [Ch.01 압축](../ch01/guide) → [Ch.02 압축](../ch02/guide) → [Ch.03 압축](../ch03/guide) → [Ch.04 압축](../ch04/guide) → [Ch.05 압축](../ch05/guide) → [Ch.06 압축](../ch06/guide) | **약 90분** | 모델 수식부터 실리콘 기계어까지 전 6장 핵심 수식·비교표·코드를 빈틈없이 제패 |
+| **🤖 LLM 서빙 · 추론 최적화 엔지니어** | [Ch.02 본문](../ch02/) → [Ch.03 본문](../ch03/) → [Ch.04 본문](../ch04/) → [Ch.05 본문](../ch05/) | **약 3시간** | Memory-Bound 진단, Roofline 분기점 계산, Prefill(`TTFT`)·Decode(`TPOT`) 병목과 커널 퓨전 체득 |
+| **⚙️ GPU 커널 · AI 컴파일러 엔지니어** | [Ch.01 본문](../ch01/) → [Ch.03 본문](../ch03/) → [Ch.05 본문](../ch05/) → [Ch.06 본문](../ch06/) + 연구진 실측 노트 | **약 4.5시간** | `torch.compile`·`OpenXLA`·`MAX` 비교, Triton 1D/2D 커널 작성 및 `TTIR→TTGIR→PTX→SASS` 해부 |
+| **🎓 팀 스터디 · 대학원 세미나 발제** | 장별 `⚡ 15분 압축 교안` 사전 리딩 → 본문 `Checkpoint 1~5` 공동 풀이 → `연구진 실측 노트` 토론 | **6회 세션** | 눈으로만 읽지 않고 손계산·시뮬레이션·파인만 한줄설명으로 팀원 전원 완독 인증 달성 |
+
+---
+
+## 💡 AI 실행 스택 · Roofline · Triton 핵심 Q&A 14선
+
+### Q1. PyTorch로 모델 학습·서빙만 해본 엔지니어인데 어디서부터 어떤 순서로 읽어야 하나요?
+
+바쁜 실무자라면 먼저 각 장의 『⚡ 15분 핵심 압축 교안(Core Digest)』 6편(총 90분 분량)을 Chapter 01부터 Chapter 06까지 순서대로 완독하는 것을 추천합니다. 전체 지도가 머릿속에 그려진 뒤, 본인의 업무와 직결되는 절(예: LLM 서빙 엔지니어라면 2·3·4장, 커널/컴파일러 엔지니어라면 1·5·6장)의 『📘 전체 심화 본문』으로 점프해 능동 학습 퀘스트와 시뮬레이터를 풀어보시면 가장 효율적입니다.
+
+### Q2. 모델의 연산량(FLOPs)을 절반으로 줄였는데 왜 실제 GPU 추론 속도는 거의 빨라지지 않나요?
+
+해당 연산 구간이 연산기 속도가 아니라 HBM 메모리 대역폭에 막혀 있는 Memory-Bound 상태이기 때문입니다. 커널 실행 시간은 연산 시간(F / P_peak)과 데이터 이동 시간(Q / BW_peak) 중 더 큰 쪽이 지배하므로, 산술 강도(I = F / Q)가 하드웨어 분기점(I*)보다 낮은 연산에서는 FLOPs를 줄이는 것보다 Kernel Fusion·양자화·타일링으로 HBM 읽기/쓰기 바이트(Q)와 커널 런치 횟수를 줄여야 실제 지연 시간이 단축됩니다. (Chapter 02·03에서 정량 손계산으로 다룹니다.)
+
+### Q3. torch.compile을 켜면 내부적으로 어떤 과정을 거쳐 빨라지나요?
+
+Python 바이트코드 실행 시점에 TorchDynamo가 연산 그래프(FX)를 포착하고, AOTAutograd가 순전파·역전파 그래프를 기본 연산(ATen/Prim)으로 분해한 뒤, 기본 백엔드인 TorchInductor가 연속된 원소별 연산과 리덕션·행렬곱 에필로그를 결합(Operator Fusion)하여 타겟 GPU용 Triton 커널 코드를 자동 생성·컴파일합니다. 이를 통해 중간 텐서의 HBM 왕복과 Python 디스패치 오버헤드가 제거됩니다. (Chapter 01에서 OpenXLA, Modular MAX와 함께 비교합니다.)
+
+### Q4. Roofline 모델의 산술 강도(I = F / Q)와 하드웨어 분기점(I*)은 어떻게 계산하나요?
+
+산술 강도 I는 커널이 수행하는 총 부동소수점 연산 수(F, FLOPs)를 HBM에서 읽고 쓴 총 바이트 수(Q, Bytes)로 나눈 값(FLOP/Byte)입니다. 하드웨어 분기점 I*는 가속기의 피크 연산 성능(P_peak)을 피크 메모리 대역폭(BW_peak)으로 나눈 값입니다. 예를 들어 피크 연산이 312 TFLOP/s이고 대역폭이 2.0 TB/s인 GPU라면 I* = 156 FLOP/Byte이며, 커널의 I가 156보다 작으면 Memory-Bound, 크면 Compute-Bound 영역에 놓입니다. (Chapter 03 내장 Roofline 시뮬레이터에서 즉시 실험할 수 있습니다.)
+
+### Q5. 행렬곱(GEMM)에서 타일 크기(BM, BN, BK)를 무조건 크게 잡으면 왜 안 되나요?
+
+타일을 키우면 HBM 재사용률이 올라가 산술 강도(I)는 높아지지만, 한 프로그램 블록이 온칩 Shared Memory(SRAM)와 레지스터에 동시에 올려야 하는 데이터 용량이 함께 커집니다. 특히 다중 스테이지 파이프라이닝(num_stages)까지 곱해진 버퍼 크기가 SM당 Shared Memory 한도(예: 96~164 KiB)를 넘으면 OutOfResources 컴파일 오류가 발생하거나, 동시 상주 워프 수(Occupancy)가 급감해 오히려 성능이 떨어집니다. (Chapter 03·06에서 용량식을 직접 계산합니다.)
+
+### Q6. GPU(SIMT), Google TPU(Systolic Array), NPU는 어떤 기준으로 비교해야 스펙시트에 속지 않나요?
+
+단순 피크 TOPS/TFLOPS 숫자 하나만 비교하면 안 됩니다. ① 정밀도와 2:4 Sparsity 포함 여부를 제거한 동일 Dense 기준 연산 성능, ② HBM/온칩 SRAM 메모리 대역폭과 용량(즉 하드웨어 분기점 I*), ③ 인터커넥트 대역폭, ④ 동적 형상·제어 흐름을 처리하는 컴파일러 성숙도를 함께 봐야 합니다. 어떤 칩이 더 빠른지는 워크로드가 Prefill(연산 병목)인지 Decode(대역폭 병목)인지에 따라 완전히 뒤집힐 수 있습니다. (Chapter 04에서 역전 사례를 손계산으로 증명합니다.)
+
+### Q7. LLM 서빙에서 Prefill(TTFT)과 Decode(TPOT)의 병목이 정반대인 이유는 무엇인가요?
+
+Prefill 단계는 수백~수천 개의 입력 프롬프트 토큰을 한꺼번에 묶어 거대한 행렬-행렬 곱(GEMM)을 수행하므로 가중치 한 번 로드로 수많은 연산을 재사용해 Compute-Bound가 됩니다. 반면 자기회귀 Decode 단계는 스텝마다 토큰을 1개씩 생성하면서 수십 GB의 모델 가중치와 누적된 KV Cache를 매번 HBM에서 읽어와 행렬-벡터 곱에 가까운 연산을 수행하므로 산술 강도가 1~수 FLOP/Byte에 머물러 철저한 HBM 대역폭 병목(Memory-Bound)이 됩니다. (Chapter 04 참조)
+
+### Q8. 실무에서 CUDA C++ 대신 Python 기반 Triton을 먼저 배워도 충분한가요?
+
+네, 현대 AI 시스템 최적화 입문과 실무 커널 개발의 표준 출발점으로 Triton이 매우 효과적입니다. PyTorch 2.0(TorchInductor) 자체가 내부 커널 생성 언어로 Triton을 사용하며, 블록 단위 포인터와 마스킹·타일 루프만 명확히 설계하면 워프 분할·Shared Memory 스위즐·Tensor Core 명령(MMA)·비동기 복사 파이프라인을 컴파일러가 자동 생성해 CUDA C++ 수작업에 버금가는 성능을 훨씬 짧은 코드로 달성할 수 있습니다. (Chapter 05·06 실습 수록)
+
+### Q9. Triton Softmax 커널에서 tl.load의 패딩값(other)으로 왜 0.0이 아니라 -float('inf')를 써야 하나요?
+
+행 길이가 BLOCK_SIZE보다 작을 때 범위 밖 패딩 칸을 0.0으로 채우면, 해당 행의 실제 원소들이 모두 음수(예: -3, -5)일 경우 최댓값 리덕션(tl.max) 결과가 0.0으로 오염되고, 분모 합산에서도 exp(0) = 1.0이 패딩 칸 개수만큼 더해져 Softmax 확률값이 완전히 틀어집니다. 패딩 칸을 -inf로 채워야 최댓값에 영향을 주지 않고 exp(-inf) = 0이 되어 수학적 정확도가 완벽히 보존됩니다. (Chapter 05 핵심 함정)
+
+### Q10. Triton 행렬곱의 GROUP_SIZE_M(Grouped Ordering)은 타일 크기를 안 바꾸는데 어떻게 속도를 높이나요?
+
+프로그램 ID를 단순 행 우선(Row-major) 순서로 실행하면 동시에 돌아가는 SM들이 서로 다른 수많은 B 열 타일을 요청해 공유 L2 캐시에서 금방 밀려납니다(Cache Thrashing). 반면 GROUP_SIZE_M개 행씩 작은 사각형 구역으로 묶어 실행 순서를 재배치하면, 동시 실행 블록들이 적은 수의 A 행 타일과 B 열 타일을 L2 캐시 위에서 높은 적중률로 공유하므로 실제 HBM에서 다시 읽어오는 트래픽이 크게 줄어듭니다. (Chapter 06 참조)
+
+### Q11. 작성한 Triton 커널이 실제 GPU 기계어(TTIR → TTGIR → PTX → SASS)로 변환된 결과는 어떻게 확인하나요?
+
+Triton 커널 실행 후 반환된 CompiledKernel 객체의 `.asm['ttir']`, `.asm['ttgir']`, `.asm['llir']`, `.asm['ptx']`, `.asm['cubin']` 사전을 조회하거나 `cuobjdump --dump-sass`를 사용하면 각 컴파일 단계의 실제 산출물을 그대로 추출할 수 있습니다. GPU가 없는 환경에서도 본 웹북 Chapter 06에 내장된 인터랙티브 『다단계 IR 파이프라인 탐색기』에서 NVIDIA A100과 RTX 5090 실측 IR·PTX·SASS를 단계별로 직접 비교할 수 있습니다.
+
+### Q12. GPU가 없는 노트북이나 태블릿에서도 이 웹북으로 실습할 수 있나요?
+
+가능합니다! 본 웹북은 모든 장의 정량 예제를 종이와 펜(또는 암산)으로 직접 검증할 수 있게 설계했으며, 브라우저 안에서 바로 동작하는 인터랙티브 Roofline & 타일 시뮬레이터, 개념 매칭 퀘스트, A100·RTX 5090 실측 다단계 IR 탐색기, 인터랙티브 슬라이드 덱을 내장하고 있어 별도 GPU 설치 없이도 핵심 원리를 끝까지 실습할 수 있습니다.
+
+### Q13. 사내 스터디, 대학교 수업, 기술 블로그에 이 웹북의 내용을 인용하거나 활용해도 되나요?
+
+네, 언제든 환영합니다! 『Tensor2Silicon: AI 모델에서 가속기 커널까지』의 모든 원고와 예제 코드는 개방형 Apache License 2.0 하에 무료로 공개되어 있습니다. 블로그·발표자료·스터디 레포지토리에 인용하실 때는 각 페이지 하단의 『인용문 / 마크다운 링크 복사』 버튼을 이용해 출처(대표 저자: 이영빈 · Tensor2Silicon Lab)와 링크를 함께 표기해 주시면 됩니다.
+
+### Q14. 이 웹북은 누가 집필하고 검증했나요?
+
+모두의연구소 커뮤니티팀 팀장이자 Google AI GDE인 이영빈(Youngbin Lee, @yblee110) 대표 저자가 전체 6장 커리큘럼을 설계하고 심화 본문·15분 핵심 압축 교안·정량 계산 예제와 연습문제 해설을 단독 집필했으며, 공동 연구진 5인(송무복, 김신곤, 박준, 김인조, 이재형)이 NVIDIA A100, RTX 5090, RTX 4070 및 TPU 아키텍처 환경에서 수식과 컴파일러 IR·어셈블리를 교차 검증하고 심화 노트를 수록했습니다.
+
+---
+
+## 🚀 지금 바로 첫 장 시작하기
+
+- ⚡ 빠르게 핵심부터 훑고 싶다면: **[Chapter 01 · 15분 핵심 압축 교안 열기](../ch01/guide)**
+- 📘 깊이 있게 정독하고 퀘스트에 도전하려면: **[Chapter 01 · 전체 심화 본문 열기](../ch01/)**
+- 📖 개념이 헷갈릴 때 찾아보는 레퍼런스: **[AI 컴파일러·GPU 커널 핵심 용어 사전 열기](./glossary)**

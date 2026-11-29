@@ -1,6 +1,8 @@
 ---
-title: "Chapter 03. Roofline과 Tiling — 15분 핵심 압축 교안"
-description: "Chapter 03 15분 핵심 요약(Core Digest): 산술 강도(I = F/Q), Roofline 상한 모델, 온칩 메모리 데이터 재사용 핵심 수식·비교표·손계산 예제·커널 코드 압축 정리 (집필: 이영빈 · yblee)"
+title: "[15분 압축] Ch.03 Roofline과 Tiling — 산술 강도·타일 재사용 핵심 공식"
+description: "15분 핵심 압축 교안: 산술 강도(I = F/Q), 하드웨어 분기점(I*), 타일 크기별 HBM 트래픽 감소율과 Shared Memory 한도 손계산 (집필: 이영빈 · yblee)"
+chapterNum: 3
+trackType: "digest"
 ---
 
 <WeekNavBar :chapter="3" topic="Roofline과 Tiling" :researchers="[{'id': 'mbsong', 'name': 'mbsong', 'label': 'mbsong (송무복)', 'badge': 'Roofline & 타일 크기별 분석'}, {'id': 'singon', 'name': 'singon', 'label': 'singon (김신곤)', 'badge': '4×4 & 4096×4096 완전 해설'}, {'id': 'junpark', 'name': 'junpark', 'label': 'junpark (박준)', 'badge': '2D Block Tiling 직관'}, {'id': 'injokim', 'name': 'injokim', 'label': 'injokim (김인조)', 'badge': '이론 유도 & 연습문제 풀이'}, {'id': 'jaehyeong', 'name': 'jaehyeong', 'label': 'jaehyeong (이재형)', 'badge': 'Roofline & Tiling 핵심 노트'}]" />

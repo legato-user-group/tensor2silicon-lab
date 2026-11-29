@@ -1,6 +1,8 @@
 ---
-title: "Chapter 02. 커널의 시간은 어디에서 소비되는가 — 심화 본문"
-description: "Chapter 02 심화 본문: 연산 시간 vs 메모리 이동 시간, HBM 대역폭, Vector Add와 Kernel Fusion · 같은 연산인데 왜 어떤 커널은 빠르고 어떤 커널은 느릴까? 계산 시간과 데이터 이동 시간을 어떻게 구분할까? (집필: 이영빈 · yblee)"
+title: "Ch.02 커널의 시간과 메모리 병목 — Memory-Bound·SRAM vs HBM·Kernel Fusion"
+description: "GPU 커널 실행 시간 분해(연산 F/P vs 데이터 이동 Q/BW), 6T SRAM·HBM 메모리 계층, Vector Add와 Kernel Fusion 가속 배수 손계산 (집필: 이영빈 · yblee)"
+chapterNum: 2
+trackType: "main"
 ---
 
 <WeekNavBar :chapter="2" topic="커널의 시간은 어디에서 소비되는가" :researchers="[{'id': 'mbsong', 'name': 'mbsong', 'label': 'mbsong (송무복)', 'badge': 'GPU·TPU 메모리 계층 비교'}, {'id': 'singon', 'name': 'singon', 'label': 'singon (김신곤)', 'badge': '손계산 & 병목 판별'}, {'id': 'junpark', 'name': 'junpark', 'label': 'junpark (박준)', 'badge': 'SRAM vs DRAM 물리 구조'}, {'id': 'injokim', 'name': 'injokim', 'label': 'injokim (김인조)', 'badge': '수식 모델링 & 정량 분석'}, {'id': 'jaehyeong', 'name': 'jaehyeong', 'label': 'jaehyeong (이재형)', 'badge': '메모리 계층 & 실전 예제'}]" />

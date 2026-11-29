@@ -1,6 +1,8 @@
 ---
-title: "Chapter 04. xPU를 어떻게 비교할 것인가 — 심화 본문"
-description: "Chapter 04 심화 본문: GPU, TPU, NPU/LPU 아키텍처 비교 기준 — 연산 유닛, 메모리 계층, 제어 모델 · GPU, TPU, NPU/LPU 등 서로 다른 가속기 아키텍처와 프로그래밍 모델을 어떤 기준으로 비교할까? (집필: 이영빈 · yblee)"
+title: "Ch.04 xPU 아키텍처 비교 — GPU(SIMT)·TPU(Systolic)·NPU & LLM 추론 병목"
+description: "GPU(SIMT) vs TPU(Systolic Array) vs NPU 구조 비교, 2:4 Sparsity 스펙 함정 해독, LLM 서빙 Prefill(TTFT)·Decode(TPOT) 병목 손계산 (집필: 이영빈)"
+chapterNum: 4
+trackType: "main"
 ---
 
 <WeekNavBar :chapter="4" topic="xPU를 어떻게 비교할 것인가" :researchers="[{'id': 'mbsong', 'name': 'mbsong', 'label': 'mbsong (송무복)', 'badge': 'GPU vs TPU vs NPU 비교표'}, {'id': 'singon', 'name': 'singon', 'label': 'singon (김신곤)', 'badge': 'xPU 비교 기준 & 손계산'}, {'id': 'junpark', 'name': 'junpark', 'label': 'junpark (박준)', 'badge': '아키텍처 심층 리서치'}]" />

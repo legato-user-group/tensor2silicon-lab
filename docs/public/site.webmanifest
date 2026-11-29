@@ -1,0 +1,28 @@
+{
+  "name": "Tensor2Silicon: AI 모델에서 가속기 커널까지",
+  "short_name": "Tensor2Silicon",
+  "description": "PyTorch·Transformer 수식에서 그래프(IR), 컴파일러, 런타임, GPU·TPU·NPU 실리콘 명령어까지 연결하는 전 6장 완결 기술 웹북 (집필: 이영빈)",
+  "start_url": "/tensor2silicon-lab/",
+  "scope": "/tensor2silicon-lab/",
+  "display": "standalone",
+  "background_color": "#090f1f",
+  "theme_color": "#2563eb",
+  "lang": "ko-KR",
+  "icons": [
+    {
+      "src": "/tensor2silicon-lab/favicon-48x48.png",
+      "sizes": "48x48",
+      "type": "image/png"
+    },
+    {
+      "src": "/tensor2silicon-lab/favicon-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/tensor2silicon-lab/favicon-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

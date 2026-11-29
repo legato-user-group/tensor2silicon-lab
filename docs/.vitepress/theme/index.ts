@@ -10,6 +10,7 @@ import TldrMapCard from './components/TldrMapCard.vue'
 import MicroCheckpoint from './components/MicroCheckpoint.vue'
 import FeynmanPassport from './components/FeynmanPassport.vue'
 import ConceptMatchQuest from './components/ConceptMatchQuest.vue'
+import ShareAndCiteBar from './components/ShareAndCiteBar.vue'
 import { useMasteryStore } from './composables/useMasteryStore'
 import './custom.css'
 
@@ -73,7 +74,9 @@ export default {
         setTimeout(updateSidebarBadges, 120)
       }
     )
-    return h(DefaultTheme.Layout)
+    return h(DefaultTheme.Layout, null, {
+      'doc-footer-before': () => h(ShareAndCiteBar)
+    })
   },
   enhanceApp({ app }) {
     app.component('WeekNavBar', WeekNavBar)
@@ -84,5 +87,6 @@ export default {
     app.component('MicroCheckpoint', MicroCheckpoint)
     app.component('FeynmanPassport', FeynmanPassport)
     app.component('ConceptMatchQuest', ConceptMatchQuest)
+    app.component('ShareAndCiteBar', ShareAndCiteBar)
   }
 } satisfies Theme

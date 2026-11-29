@@ -1,10 +1,14 @@
 ---
-title: "Chapter 03 심화 노트 (singon (김신곤)) — 4×4 & 4096×4096 완전 해설"
-description: "Tensor2Silicon Chapter 03 (Roofline과 Tiling) 연구진 심화 분석: 작은 4×4 행렬곱 타일링의 손가락 추적부터 4096×4096 대규모 행렬곱의 온칩 버퍼 용량 계산까지 전 과정을 상세히 풀어냈습니다."
+title: "Ch.03 4×4 & 4096×4096 완전 해설 — 김신곤(singon) 심화 노트"
+description: "Ch.03 Roofline과 Tiling 연구진 실측·심화 노트 (김신곤(singon)): 작은 4×4 행렬곱 타일링의 손가락 추적부터 4096×4096 대규모 행렬곱의 온칩 버퍼 용량 계산까지 전 과정을 상세히 풀어냈습니다."
 researcherName: "singon (김신곤)"
+chapterNum: 3
+trackType: "researcher"
 ---
 
 <WeekNavBar :chapter="3" topic="Roofline과 Tiling" :researchers="[{'id': 'mbsong', 'name': 'mbsong', 'label': 'mbsong (송무복)', 'badge': 'Roofline & 타일 크기별 분석'}, {'id': 'singon', 'name': 'singon', 'label': 'singon (김신곤)', 'badge': '4×4 & 4096×4096 완전 해설'}, {'id': 'junpark', 'name': 'junpark', 'label': 'junpark (박준)', 'badge': '2D Block Tiling 직관'}, {'id': 'injokim', 'name': 'injokim', 'label': 'injokim (김인조)', 'badge': '이론 유도 & 연습문제 풀이'}, {'id': 'jaehyeong', 'name': 'jaehyeong', 'label': 'jaehyeong (이재형)', 'badge': 'Roofline & Tiling 핵심 노트'}]" />
+
+# Chapter 03 심화 노트: 4×4 & 4096×4096 완전 해설 (김신곤(singon))
 
 > 🧑‍🔬 **연구진 심화 분석 노트** — 작성자: **singon (김신곤)** (`4×4 & 4096×4096 완전 해설`)
 >
@@ -12,7 +16,7 @@ researcherName: "singon (김신곤)"
 
 ---
 
-### 행렬곱으로 이해하는 Roofline과 Tiling — 산술 강도, 데이터 재사용, 타일 크기
+## 행렬곱으로 이해하는 Roofline과 Tiling — 산술 강도, 데이터 재사용, 타일 크기
 
 > **핵심 질문**  
 > 같은 계산을 하면서 데이터를 덜 읽어오면 커널은 얼마나 빨라질 수 있을까? 더 큰 타일로 재사용을 늘리는 데에는 어떤 비용이 따를까?

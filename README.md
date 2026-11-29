@@ -35,6 +35,23 @@ PyTorch와 Transformer 등 상위 AI 모델에는 익숙하지만 컴파일러�
 
 ---
 
+## 📘 완성판 기술 웹북 바로가기 (Complete 6-Chapter WebBook — Dual-Track)
+
+> **대표 저자 & 전 6장 본문·압축 교안 집필**: **이영빈 (`Youngbin Lee · yblee`, [@yblee110](https://github.com/yblee110))**  
+> 바쁠 때는 장당 **⚡ 15분 핵심 압축 교안(Core Digest)** 으로 수식·비교표·코드를 먼저 익히고, 깊이 파고들 때 **📘 전체 심화 본문**과 내장 **Roofline·다단계 IR 시뮬레이터**로 바로 이동할 수 있습니다.
+
+| 장 (Chapter) | 핵심 주제 (Keywords) | ⚡ 15분 압축 교안 | 📘 전체 심화 본문 |
+| :---: | :--- | :---: | :---: |
+| **시작 가이드** | 5대 실행 스택 아키텍처 · **직무별 독서 로드맵(FAQ 14선)** · **핵심 용어 사전(42선)** | [❓ FAQ & 로드맵](https://legato-user-group.github.io/tensor2silicon-lab/intro/faq.html) | [🔤 용어 사전](https://legato-user-group.github.io/tensor2silicon-lab/intro/glossary.html) |
+| **Chapter 01** | **모델에서 실리콘까지** (`torch.compile` · `TorchInductor` · `OpenXLA` · `Modular MAX`) | [⚡ 15분 압축](https://legato-user-group.github.io/tensor2silicon-lab/ch01/guide.html) | [📘 심화 본문](https://legato-user-group.github.io/tensor2silicon-lab/ch01/) |
+| **Chapter 02** | **커널의 시간과 메모리** (`Memory-Bound` · `6T SRAM vs HBM` · `Kernel Fusion` 손계산) | [⚡ 15분 압축](https://legato-user-group.github.io/tensor2silicon-lab/ch02/guide.html) | [📘 심화 본문](https://legato-user-group.github.io/tensor2silicon-lab/ch02/) |
+| **Chapter 03** | **Roofline과 Tiling** (`산술 강도 I = F/Q` · `분기점 I*` · `2D 타일링` 시뮬레이터) | [⚡ 15분 압축](https://legato-user-group.github.io/tensor2silicon-lab/ch03/guide.html) | [📘 심화 본문](https://legato-user-group.github.io/tensor2silicon-lab/ch03/) |
+| **Chapter 04** | **xPU 아키텍처 비교** (`GPU SIMT vs TPU Systolic vs NPU` · `LLM Prefill/Decode`) | [⚡ 15분 압축](https://legato-user-group.github.io/tensor2silicon-lab/ch04/guide.html) | [📘 심화 본문](https://legato-user-group.github.io/tensor2silicon-lab/ch04/) |
+| **Chapter 05** | **Python에서 Triton 커널로** (`@triton.jit` · `tl.arange` · `-inf 마스킹` · `Fused Softmax`) | [⚡ 15분 압축](https://legato-user-group.github.io/tensor2silicon-lab/ch05/guide.html) | [📘 심화 본문](https://legato-user-group.github.io/tensor2silicon-lab/ch05/) |
+| **Chapter 06** | **Tiled MatMul과 컴파일 과정** (`2D GEMM` · `GROUP_SIZE_M` · `TTIR → TTGIR → PTX → SASS`) | [⚡ 15분 압축](https://legato-user-group.github.io/tensor2silicon-lab/ch06/guide.html) | [📘 심화 본문](https://legato-user-group.github.io/tensor2silicon-lab/ch06/) |
+
+---
+
 
 ## 🔄 T2S Lab 학습 아키텍처 흐름 (From Model to Silicon)
 

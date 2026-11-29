@@ -1,10 +1,14 @@
 ---
-title: "Chapter 01 심화 노트 (singon (김신곤)) — 다이어그램 & 스택 해부"
-description: "Tensor2Silicon Chapter 01 (모델에서 실리콘까지) 연구진 심화 분석: 풍부한 아키텍처 다이어그램을 바탕으로 모델 수식이 그래프 캡처(Dynamo/FX)와 컴파일러를 거쳐 실리콘 명령어로 내려가는 흐름을 시각화했습니다."
+title: "Ch.01 다이어그램 & 스택 해부 — 김신곤(singon) 심화 노트"
+description: "Ch.01 모델에서 실리콘까지 연구진 실측·심화 노트 (김신곤(singon)): 풍부한 아키텍처 다이어그램을 바탕으로 모델 수식이 그래프 캡처(Dynamo/FX)와 컴파일러를 거쳐 실리콘 명령어로 내려가는 흐름을 시각화했습니다."
 researcherName: "singon (김신곤)"
+chapterNum: 1
+trackType: "researcher"
 ---
 
 <WeekNavBar :chapter="1" topic="모델에서 실리콘까지" :researchers="[{'id': 'mbsong', 'name': 'mbsong', 'label': 'mbsong (송무복)', 'badge': 'PyTorch·XLA·MAX 2부작'}, {'id': 'singon', 'name': 'singon', 'label': 'singon (김신곤)', 'badge': '다이어그램 & 스택 해부'}, {'id': 'junpark', 'name': 'junpark', 'label': 'junpark (박준)', 'badge': '실행 스택 핵심 요약'}, {'id': 'injokim', 'name': 'injokim', 'label': 'injokim (김인조)', 'badge': '인터랙티브 HTML & 슬라이드'}, {'id': 'jaehyeong', 'name': 'jaehyeong', 'label': 'jaehyeong (이재형)', 'badge': '컴파일 파이프라인 정리'}]" />
+
+# Chapter 01 심화 노트: 다이어그램 & 스택 해부 (김신곤(singon))
 
 > 🧑‍🔬 **연구진 심화 분석 노트** — 작성자: **singon (김신곤)** (`다이어그램 & 스택 해부`)
 >
@@ -18,7 +22,7 @@ researcherName: "singon (김신곤)"
 
 **그림:** 2절 에 나온 다이어그램으로 TPU가 요소별 곱셈을 수행하는 방식을 보여줍니다. 배열의 크기와 다양한 링크의 대역폭에 따라 연산 병목 현상(하드웨어 연산 용량을 최대한 활용) 또는 메모리 병목 현상(메모리 부하로 인한 병목 현상)이 발생할 수 있습니다.
 
-# **커널 → 칩 내부**연산은 어디서 이루어지고 데이터는 어디에서 이동해올까?
+## **커널 → 칩 내부**연산은 어디서 이루어지고 데이터는 어디에서 이동해올까?
 
 Scaling Book 2장의 What Is a TPU? 또는 12장의 What Is a GPU?와 Memory 중심
 
@@ -106,7 +110,7 @@ Scaling Book 2장의 What Is a TPU? 또는 12장의 What Is a GPU?와 Memory 중
         
 - 셋째는 데이터를 저장하는 데 사용할 수 있는 총 메모리 용량(바이트 수)
 
-# **연산 → 그래프·IR**Python 코드가 어떻게 컴파일러가 다룰 표현으로 바뀔까?
+## **연산 → 그래프·IR**Python 코드가 어떻게 컴파일러가 다룰 표현으로 바뀔까?
 
 Scaling Book 9장: How to Profile TPU Code
 
@@ -162,7 +166,7 @@ y = jax.jit(multiply)(jnp.ones((128, 256)), jnp.ones((256, 16), dtype=jnp.bfloat
 
 제목은 프로파일링이지만 앞부분은 JAX 코드가 TPU 실행 코드로 변환되는 흐름을 설명합니다.
 
-# torch.compiler
+## torch.compiler
 
 • PyTorch: torch.compiler 개요
 
@@ -210,7 +214,7 @@ y = jax.jit(multiply)(jnp.ones((128, 256)), jnp.ones((256, 16), dtype=jnp.bfloat
 
     
 
-# Sharded
+## Sharded
 
 <img width="1260" height="648" alt="image" src="https://github.com/user-attachments/assets/3b663471-890d-478c-ab14-9f3dead7836d" />
 
@@ -247,7 +251,7 @@ y = jax.jit(multiply)(jnp.ones((128, 256)), jnp.ones((256, 16), dtype=jnp.bfloat
 
 Scaling Book 4장의 Counting Dots, Transformer Accounting 중심
 
-# Transformer Math
+## Transformer Math
 
 ## Counting Dots
 
@@ -263,7 +267,7 @@ Scaling Book 4장의 Counting Dots, Transformer Accounting 중심
 - 각 Element에 대해서 곱하고, 나중에 Sum을 하기 때문에 2배가 됨
 - 
 
-# OpenXLA: XLA architecture의 Objectives
+## OpenXLA: XLA architecture의 Objectives
 
  **IR → 실행 코드**컴파일러는 무엇을 결정하고 하드웨어별로 무엇이 달라질까?
 
@@ -276,7 +280,7 @@ OpenXLA: XLA architecture의 Objectives, How it works 중심
 - **커스텀 작업에 대한 의존도를 줄임**
 - **이동성 개선**
 
-# **실행 요청 → 커널 실행** Python 함수가 반환되면 가속기 계산도 끝난 걸까? 커널은 어떻게 실행할까?
+## **실행 요청 → 커널 실행** Python 함수가 반환되면 가속기 계산도 끝난 걸까? 커널은 어떻게 실행할까?
 
 JAX: Asynchronous dispatch와 Triton: Vector Addition의 커널·호출 코드 중심
 

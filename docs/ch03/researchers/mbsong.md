@@ -1,10 +1,14 @@
 ---
-title: "Chapter 03 심화 노트 (mbsong (송무복)) — Roofline & 타일 크기별 분석"
-description: "Tensor2Silicon Chapter 03 (Roofline과 Tiling) 연구진 심화 분석: 타일 크기(t=32, 64, 128)에 따른 HBM 이동량 감소와 산술 강도 변화를 로그 스케일 Roofline 그래프와 함께 완벽히 유도했습니다."
+title: "Ch.03 Roofline & 타일 크기별 분석 — 송무복(mbsong) 심화 노트"
+description: "Ch.03 Roofline과 Tiling 연구진 실측·심화 노트 (송무복(mbsong)): 타일 크기(t=32, 64, 128)에 따른 HBM 이동량 감소와 산술 강도 변화를 로그 스케일 Roofline 그래프와 함께 완벽히 유도했습니다."
 researcherName: "mbsong (송무복)"
+chapterNum: 3
+trackType: "researcher"
 ---
 
 <WeekNavBar :chapter="3" topic="Roofline과 Tiling" :researchers="[{'id': 'mbsong', 'name': 'mbsong', 'label': 'mbsong (송무복)', 'badge': 'Roofline & 타일 크기별 분석'}, {'id': 'singon', 'name': 'singon', 'label': 'singon (김신곤)', 'badge': '4×4 & 4096×4096 완전 해설'}, {'id': 'junpark', 'name': 'junpark', 'label': 'junpark (박준)', 'badge': '2D Block Tiling 직관'}, {'id': 'injokim', 'name': 'injokim', 'label': 'injokim (김인조)', 'badge': '이론 유도 & 연습문제 풀이'}, {'id': 'jaehyeong', 'name': 'jaehyeong', 'label': 'jaehyeong (이재형)', 'badge': 'Roofline & Tiling 핵심 노트'}]" />
+
+# Chapter 03 심화 노트: Roofline & 타일 크기별 분석 (송무복(mbsong))
 
 > 🧑‍🔬 **연구진 심화 분석 노트** — 작성자: **mbsong (송무복)** (`Roofline & 타일 크기별 분석`)
 >
@@ -12,7 +16,7 @@ researcherName: "mbsong (송무복)"
 
 ---
 
-# 3장 통합 문서: Roofline과 Tiling
+## 3장 통합 문서: Roofline과 Tiling
 
 장 안내와 ①~⑤ 학습 문서를 읽는 순서대로 모았다. 산술 강도에서 시작해
 Roofline, 타일 재사용, 저장 공간과 Occupancy를 살펴보고 4096×4096 FP32 행렬곱을 손계산한다.

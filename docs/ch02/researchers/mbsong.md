@@ -1,10 +1,14 @@
 ---
-title: "Chapter 02 심화 노트 (mbsong (송무복)) — GPU·TPU 메모리 계층 비교"
-description: "Tensor2Silicon Chapter 02 (커널의 시간은 어디에서 소비되는가) 연구진 심화 분석: Blackwell SM 구조와 TPU TensorCore(MXU/VPU/VMEM) 아키텍처를 대조하며 연산 시간·메모리 이동 시간·런치 오버헤드를 정량 분석했습니다."
+title: "Ch.02 GPU·TPU 메모리 계층 비교 — 송무복(mbsong) 심화 노트"
+description: "Ch.02 커널의 시간은 어디에서 소비되는가 연구진 실측·심화 노트 (송무복(mbsong)): Blackwell SM 구조와 TPU TensorCore(MXU/VPU/VMEM) 아키텍처를 대조하며 연산 시간·메모리 이동 시간·런치 오버헤드를 정량 분석했습니다."
 researcherName: "mbsong (송무복)"
+chapterNum: 2
+trackType: "researcher"
 ---
 
 <WeekNavBar :chapter="2" topic="커널의 시간은 어디에서 소비되는가" :researchers="[{'id': 'mbsong', 'name': 'mbsong', 'label': 'mbsong (송무복)', 'badge': 'GPU·TPU 메모리 계층 비교'}, {'id': 'singon', 'name': 'singon', 'label': 'singon (김신곤)', 'badge': '손계산 & 병목 판별'}, {'id': 'junpark', 'name': 'junpark', 'label': 'junpark (박준)', 'badge': 'SRAM vs DRAM 물리 구조'}, {'id': 'injokim', 'name': 'injokim', 'label': 'injokim (김인조)', 'badge': '수식 모델링 & 정량 분석'}, {'id': 'jaehyeong', 'name': 'jaehyeong', 'label': 'jaehyeong (이재형)', 'badge': '메모리 계층 & 실전 예제'}]" />
+
+# Chapter 02 심화 노트: GPU·TPU 메모리 계층 비교 (송무복(mbsong))
 
 > 🧑‍🔬 **연구진 심화 분석 노트** — 작성자: **mbsong (송무복)** (`GPU·TPU 메모리 계층 비교`)
 >
@@ -12,7 +16,7 @@ researcherName: "mbsong (송무복)"
 
 ---
 
-# 2장 통합 교재: 커널의 시간은 어디에서 소비되는가
+## 2장 통합 교재: 커널의 시간은 어디에서 소비되는가
 
 학습 안내와 01~07번 교재를 읽는 순서대로 모은 통합본이다. 개념 설명, 수식, 코드, 그림, 연습 문제와 풀이를 함께 읽을 수 있다.
 

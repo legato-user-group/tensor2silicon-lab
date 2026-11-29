@@ -1,10 +1,14 @@
 ---
-title: "Chapter 06 심화 노트 (injokim (김인조)) — 알고리즘 & MLIR 하향 변환 종합"
-description: "Tensor2Silicon Chapter 06 (Tiled MatMul과 컴파일 과정) 연구진 심화 분석: 2D 브로드캐스팅 주소 수식 유도부터 MLIR Dialect(tt → ttg → llvm) 하향 변환 파이프라인까지 학술 보고서 수준으로 체계화했습니다."
+title: "Ch.06 알고리즘 & MLIR 하향 변환 종합 — 김인조(injokim) 심화 노트"
+description: "Ch.06 Tiled MatMul과 컴파일 과정 연구진 실측·심화 노트 (김인조(injokim)): 2D 브로드캐스팅 주소 수식 유도부터 MLIR Dialect(tt → ttg → llvm) 하향 변환 파이프라인까지 학술 보고서 수준으로 체계화했습니다."
 researcherName: "injokim (김인조)"
+chapterNum: 6
+trackType: "researcher"
 ---
 
 <WeekNavBar :chapter="6" topic="Tiled MatMul과 컴파일 과정" :researchers="[{'id': 'mbsong', 'name': 'mbsong', 'label': 'mbsong (송무복)', 'badge': 'NVIDIA A100 IR·SASS 실측'}, {'id': 'junpark', 'name': 'junpark', 'label': 'junpark (박준)', 'badge': 'RTX 5090 (sm_120) 실측 해부'}, {'id': 'singon', 'name': 'singon', 'label': 'singon (김신곤)', 'badge': 'L2 그룹핑 손계산 & IR 대응표'}, {'id': 'injokim', 'name': 'injokim', 'label': 'injokim (김인조)', 'badge': '알고리즘 & MLIR 하향 변환 종합'}, {'id': 'jaehyeong', 'name': 'jaehyeong', 'label': 'jaehyeong (이재형)', 'badge': '핵심 코드 & 컴파일 단계 요약'}]" />
+
+# Chapter 06 심화 노트: 알고리즘 & MLIR 하향 변환 종합 (김인조(injokim))
 
 > 🧑‍🔬 **연구진 심화 분석 노트** — 작성자: **injokim (김인조)** (`알고리즘 & MLIR 하향 변환 종합`)
 >
@@ -12,7 +16,7 @@ researcherName: "injokim (김인조)"
 
 ---
 
-# Triton 기반 2차원 타일 행렬곱과 컴파일 파이프라인 심화 정리
+## Triton 기반 2차원 타일 행렬곱과 컴파일 파이프라인 심화 정리
 
 본 문서는 Triton 행렬곱($C = A \times B$) 커널의 **알고리즘 및 메모리 재사용 최적화**와 **MLIR 기반 컴파일러 하향 변환(Lowering) 파이프라인**을 통합하여 체계적으로 정리한 종합 보고서입니다.
 

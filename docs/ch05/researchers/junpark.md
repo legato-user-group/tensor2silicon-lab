@@ -1,10 +1,14 @@
 ---
-title: "Chapter 05 심화 노트 (junpark (박준)) — Online Softmax & IR 분석"
-description: "Tensor2Silicon Chapter 05 (Python에서 Triton 커널로) 연구진 심화 분석: Online Softmax의 수치 안정성 보정 수식과 Triton 커널이 워프 리덕션(Reduction) 명령으로 컴파일되는 과정을 깊게 파헤쳤습니다."
+title: "Ch.05 Online Softmax & IR 분석 — 박준(junpark) 심화 노트"
+description: "Ch.05 Python에서 Triton 커널로 연구진 실측·심화 노트 (박준(junpark)): Online Softmax의 수치 안정성 보정 수식과 Triton 커널이 워프 리덕션(Reduction) 명령으로 컴파일되는 과정을 깊게 파헤쳤습니다."
 researcherName: "junpark (박준)"
+chapterNum: 5
+trackType: "researcher"
 ---
 
 <WeekNavBar :chapter="5" topic="Python에서 Triton 커널로" :researchers="[{'id': 'mbsong', 'name': 'mbsong', 'label': 'mbsong (송무복)', 'badge': 'Vector Add & Fused Softmax'}, {'id': 'singon', 'name': 'singon', 'label': 'singon (김신곤)', 'badge': 'RTX 4070 실측 & 벤치마크'}, {'id': 'junpark', 'name': 'junpark', 'label': 'junpark (박준)', 'badge': 'Online Softmax & IR 분석'}, {'id': 'kiminjo', 'name': 'injokim', 'label': 'injokim (김인조)', 'badge': '블록 포인터 & 마스킹 정밀 해부'}, {'id': 'jaehyeong', 'name': 'jaehyeong', 'label': 'jaehyeong (이재형)', 'badge': 'Triton 프로그래밍 핵심 요약'}]" />
+
+# Chapter 05 심화 노트: Online Softmax & IR 분석 (박준(junpark))
 
 > 🧑‍🔬 **연구진 심화 분석 노트** — 작성자: **junpark (박준)** (`Online Softmax & IR 분석`)
 >
@@ -12,7 +16,7 @@ researcherName: "junpark (박준)"
 
 ---
 
-# 5장 정리: Python에서 Triton 커널로
+## 5장 정리: Python에서 Triton 커널로
 
 Triton 커널은 스레드 하나가 아니라 프로그램 인스턴스 하나가 데이터 블록 하나를 맡는다. 이 장은 공식 튜토리얼의 Vector Add(1차원)와 Fused Softmax(2차원 행 단위)를 따라가면서, 블록 인덱싱과 마스크가 메모리 접근 범위를 어떻게 정하는지, 여러 연산을 한 커널로 묶으면 HBM 이동량이 얼마나 줄어드는지를 손으로 세고 RTX 5090에서 직접 재 보았다.
 

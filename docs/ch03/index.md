@@ -1,6 +1,8 @@
 ---
-title: "Chapter 03. Roofline과 Tiling — 심화 본문"
-description: "Chapter 03 심화 본문: 산술 강도(I = F/Q), Roofline 상한 모델, 온칩 메모리 데이터 재사용 · 같은 계산을 하면서 데이터를 덜 읽어오면 커널은 얼마나 빨라질 수 있을까? (집필: 이영빈 · yblee)"
+title: "Ch.03 Roofline과 Tiling — 산술 강도(I=F/Q)·2D 행렬곱 타일링 완전 해부"
+description: "Roofline 성능 상한 모델, 산술 강도(I = F/Q)와 하드웨어 분기점(I*) 계산, 2D 블록 타일링을 통한 온칩 SRAM 재사용과 용량 한계 (집필: 이영빈 · yblee)"
+chapterNum: 3
+trackType: "main"
 ---
 
 <WeekNavBar :chapter="3" topic="Roofline과 Tiling" :researchers="[{'id': 'mbsong', 'name': 'mbsong', 'label': 'mbsong (송무복)', 'badge': 'Roofline & 타일 크기별 분석'}, {'id': 'singon', 'name': 'singon', 'label': 'singon (김신곤)', 'badge': '4×4 & 4096×4096 완전 해설'}, {'id': 'junpark', 'name': 'junpark', 'label': 'junpark (박준)', 'badge': '2D Block Tiling 직관'}, {'id': 'injokim', 'name': 'injokim', 'label': 'injokim (김인조)', 'badge': '이론 유도 & 연습문제 풀이'}, {'id': 'jaehyeong', 'name': 'jaehyeong', 'label': 'jaehyeong (이재형)', 'badge': 'Roofline & Tiling 핵심 노트'}]" />

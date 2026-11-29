@@ -1,10 +1,14 @@
 ---
-title: "Chapter 06 심화 노트 (mbsong (송무복)) — NVIDIA A100 IR·SASS 실측"
-description: "Tensor2Silicon Chapter 06 (Tiled MatMul과 컴파일 과정) 연구진 심화 분석: A100(sm_80)에서 추출한 TTIR·TTGIR·LLVM IR·PTX·SASS 원본 산출물을 바탕으로 레이아웃 변환과 cp.async/mma.sync 매핑을 실증했습니다."
+title: "Ch.06 NVIDIA A100 IR·SASS 실측 — 송무복(mbsong) 심화 노트"
+description: "Ch.06 Tiled MatMul과 컴파일 과정 연구진 실측·심화 노트 (송무복(mbsong)): A100(sm_80)에서 추출한 TTIR·TTGIR·LLVM IR·PTX·SASS 원본 산출물을 바탕으로 레이아웃 변환과 cp.async/mma.sync 매핑을 실증했습니다."
 researcherName: "mbsong (송무복)"
+chapterNum: 6
+trackType: "researcher"
 ---
 
 <WeekNavBar :chapter="6" topic="Tiled MatMul과 컴파일 과정" :researchers="[{'id': 'mbsong', 'name': 'mbsong', 'label': 'mbsong (송무복)', 'badge': 'NVIDIA A100 IR·SASS 실측'}, {'id': 'junpark', 'name': 'junpark', 'label': 'junpark (박준)', 'badge': 'RTX 5090 (sm_120) 실측 해부'}, {'id': 'singon', 'name': 'singon', 'label': 'singon (김신곤)', 'badge': 'L2 그룹핑 손계산 & IR 대응표'}, {'id': 'injokim', 'name': 'injokim', 'label': 'injokim (김인조)', 'badge': '알고리즘 & MLIR 하향 변환 종합'}, {'id': 'jaehyeong', 'name': 'jaehyeong', 'label': 'jaehyeong (이재형)', 'badge': '핵심 코드 & 컴파일 단계 요약'}]" />
+
+# Chapter 06 심화 노트: NVIDIA A100 IR·SASS 실측 (송무복(mbsong))
 
 > 🧑‍🔬 **연구진 심화 분석 노트** — 작성자: **mbsong (송무복)** (`NVIDIA A100 IR·SASS 실측`)
 >
@@ -12,7 +16,7 @@ researcherName: "mbsong (송무복)"
 
 ---
 
-# 6장: Tiled MatMul과 Triton 컴파일 파이프라인
+## 6장: Tiled MatMul과 Triton 컴파일 파이프라인
 
 **프로그램 하나가 2차원 출력 타일을 맡아 K축으로 누적한다. L2 그룹핑은 타일 간 재사용을 높이고, MLIR 기반 다단계 IR은 블록 연산을 GPU 기계어로 구체화한다.**
 

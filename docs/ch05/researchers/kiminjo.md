@@ -1,10 +1,14 @@
 ---
-title: "Chapter 05 심화 노트 (injokim (김인조)) — 블록 포인터 & 마스킹 정밀 해부"
-description: "Tensor2Silicon Chapter 05 (Python에서 Triton 커널로) 연구진 심화 분석: 1D 포인터 산술, next_power_of_2 패딩, 마스킹 조건(other=-inf vs 0.0)이 결과 정확도와 성능에 미치는 영향을 상세히 분석했습니다."
+title: "Ch.05 블록 포인터 & 마스킹 정밀 해부 — 김인조(injokim) 심화 노트"
+description: "Ch.05 Python에서 Triton 커널로 연구진 실측·심화 노트 (김인조(injokim)): 1D 포인터 산술, next_power_of_2 패딩, 마스킹 조건(other=-inf vs 0.0)이 결과 정확도와 성능에 미치는 영향을 상세히 분석했습니다."
 researcherName: "injokim (김인조)"
+chapterNum: 5
+trackType: "researcher"
 ---
 
 <WeekNavBar :chapter="5" topic="Python에서 Triton 커널로" :researchers="[{'id': 'mbsong', 'name': 'mbsong', 'label': 'mbsong (송무복)', 'badge': 'Vector Add & Fused Softmax'}, {'id': 'singon', 'name': 'singon', 'label': 'singon (김신곤)', 'badge': 'RTX 4070 실측 & 벤치마크'}, {'id': 'junpark', 'name': 'junpark', 'label': 'junpark (박준)', 'badge': 'Online Softmax & IR 분석'}, {'id': 'kiminjo', 'name': 'injokim', 'label': 'injokim (김인조)', 'badge': '블록 포인터 & 마스킹 정밀 해부'}, {'id': 'jaehyeong', 'name': 'jaehyeong', 'label': 'jaehyeong (이재형)', 'badge': 'Triton 프로그래밍 핵심 요약'}]" />
+
+# Chapter 05 심화 노트: 블록 포인터 & 마스킹 정밀 해부 (김인조(injokim))
 
 > 🧑‍🔬 **연구진 심화 분석 노트** — 작성자: **injokim (김인조)** (`블록 포인터 & 마스킹 정밀 해부`)
 >
@@ -12,7 +16,7 @@ researcherName: "injokim (김인조)"
 
 ---
 
-# Triton 기반 고성능 GPU 커널 최적화 및 Fused Softmax
+## Triton 기반 고성능 GPU 커널 최적화 및 Fused Softmax
 
 ## 1. 블록 단위 프로그래밍 모델: 스레드 중심(CUDA)에서 타일/블록 중심(Triton)으로의 패러다임 전환
 

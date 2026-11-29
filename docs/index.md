@@ -1,8 +1,8 @@
 ---
 layout: home
 title: "Tensor2Silicon: AI 모델에서 가속기 커널까지"
-titleTemplate: "실행 스택·Roofline·타일링·Triton·다단계 IR 기술 웹북 (집필: 이영빈)"
-description: "PyTorch·Transformer 수식 한 줄이 그래프(IR), 컴파일러(torch.compile, OpenXLA, MAX), 런타임을 거쳐 GPU·TPU·NPU 실리콘 명령어(Triton, TTIR, TTGIR, PTX, SASS)에 도달하기까지의 전 과정을 정량적 손계산과 커널 실습으로 완주하는 6장 완결 기술 웹북. 대표 저자: 이영빈(Youngbin Lee, yblee)."
+titleTemplate: "AI 실행 스택·Roofline·타일링·Triton·다단계 IR 기술 웹북 (집필: 이영빈)"
+description: "PyTorch·Transformer 수식이 그래프(IR)·컴파일러(torch.compile, OpenXLA, MAX)·런타임을 거쳐 GPU·TPU·NPU 실리콘 명령어(Triton, TTIR, PTX, SASS)에 도달하는 전 과정을 다룬 6장 완결 기술 웹북 (대표 저자: 이영빈 · yblee)"
 
 hero:
   name: "Tensor2Silicon"
@@ -16,8 +16,11 @@ hero:
       text: "📘 Chapter 01 · 전체 심화 본문 읽기"
       link: /ch01/
     - theme: alt
-      text: "📖 책 소개 & 5대 계층 아키텍처"
-      link: /intro/overview
+      text: "❓ 직무별 독서 로드맵 & FAQ"
+      link: /intro/faq
+    - theme: alt
+      text: "📖 핵심 용어 사전 (42선)"
+      link: /intro/glossary
 
 features:
   - icon: ⚡
@@ -58,7 +61,7 @@ features:
 
 | 장 (Chapter) | 제목 · 본문 집필: 이영빈 (`yblee`) | 능동 학습 퀘스트 & 인터랙티브 도구 (`5/5` 마스터리) | 듀얼 트랙 바로가기 |
 | :---: | :--- | :--- | :---: |
-| **Preface** | **책 소개 & 5대 실행 스택** | 집필 원칙, 모델→실리콘 5대 계층 아키텍처, 저자 & 연구진 아카이브 | [서문 보기](./intro/overview) |
+| **Preface** | **책 소개 · 독서 로드맵 · 핵심 용어 사전** | 5대 실행 스택 아키텍처, 직무별 추천 코스(FAQ 14선), 핵심 용어 42선 | [서문](./intro/overview) · [FAQ](./intro/faq) · [용어사전](./intro/glossary) |
 | **Chapter 01** | **모델에서 실리콘까지** | 실행 스택 역할 매칭 미션 + Epilogue Fusion 손계산 + **인터랙티브 슬라이드 덱** | [⚡ 15분 압축](./ch01/guide) · [📘 심화 본문](./ch01/) |
 | **Chapter 02** | **커널의 시간은 어디에서 소비되는가** | 용량 vs 대역폭 진단 + Fusion 속도 배수 계산 + **병목 전환 타일 탐색 미션** | [⚡ 15분 압축](./ch02/guide) · [📘 심화 본문](./ch02/) |
 | **Chapter 03** | **Roofline과 Tiling** | 산술 강도($I = F/Q$) 예측 + 타일 읽기량 손계산 + **Roofline & SRAM 제약 돌파 미션** | [⚡ 15분 압축](./ch03/guide) · [📘 심화 본문](./ch03/) |

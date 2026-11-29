@@ -1,10 +1,14 @@
 ---
-title: "Chapter 01 심화 노트 (junpark (박준)) — 실행 스택 핵심 요약"
-description: "Tensor2Silicon Chapter 01 (모델에서 실리콘까지) 연구진 심화 분석: Python 바이트코드 변환(TorchDynamo)과 GPU 하드웨어 계층 구조의 연결 고리를 핵심 도식 중심으로 압축 정리했습니다."
+title: "Ch.01 실행 스택 핵심 요약 — 박준(junpark) 심화 노트"
+description: "Ch.01 모델에서 실리콘까지 연구진 실측·심화 노트 (박준(junpark)): Python 바이트코드 변환(TorchDynamo)과 GPU 하드웨어 계층 구조의 연결 고리를 핵심 도식 중심으로 압축 정리했습니다."
 researcherName: "junpark (박준)"
+chapterNum: 1
+trackType: "researcher"
 ---
 
 <WeekNavBar :chapter="1" topic="모델에서 실리콘까지" :researchers="[{'id': 'mbsong', 'name': 'mbsong', 'label': 'mbsong (송무복)', 'badge': 'PyTorch·XLA·MAX 2부작'}, {'id': 'singon', 'name': 'singon', 'label': 'singon (김신곤)', 'badge': '다이어그램 & 스택 해부'}, {'id': 'junpark', 'name': 'junpark', 'label': 'junpark (박준)', 'badge': '실행 스택 핵심 요약'}, {'id': 'injokim', 'name': 'injokim', 'label': 'injokim (김인조)', 'badge': '인터랙티브 HTML & 슬라이드'}, {'id': 'jaehyeong', 'name': 'jaehyeong', 'label': 'jaehyeong (이재형)', 'badge': '컴파일 파이프라인 정리'}]" />
+
+# Chapter 01 심화 노트: 실행 스택 핵심 요약 (박준(junpark))
 
 > 🧑‍🔬 **연구진 심화 분석 노트** — 작성자: **junpark (박준)** (`실행 스택 핵심 요약`)
 >
@@ -12,12 +16,12 @@ researcherName: "junpark (박준)"
 
 ---
 
-### 1. 모델 -> 연산
+## 1. 모델 -> 연산
 
 기초적인 딥러닝 모델은 입력과 wegiht를 곱하고 bias를 더한뒤 ReLU를 통과시키는 층을 여러개 쌓은 형태이다.
 한층을 분리해 Y = ReLU(XW + b).
 
-![](https://img.buidl.day/blog/model2silicon-1.png)
+![Chapter 01 다이어그램 (model2silicon-1.png)](https://img.buidl.day/blog/model2silicon-1.png)
 
 ## 2. 연산 -> 텐서 계산 그래프
 
@@ -36,7 +40,7 @@ TorchDynamo는 그래프 캡처 과정에서 정적인 Python 계산을 미리 �
 추가적으로 Dynamo가 만든 FX 그래프를 받아서 AOTAutograd가 functionalization, decomposition을 작업하여 ATen 연산 중심의 FX 그래프를 결과물로 만들어 준다. 또 학습시  미분 계산 및 forward, backward 그래프를 분할 하는일도 한다.
 이후단계인 TorchInductor는 AOTAutograd를 반드시 사용하지만 다른 backend의 경우 사용하지 않는 경우도 있다.
 
-![](https://img.buidl.day/blog/model2silicon-2.png)
+![Chapter 01 다이어그램 (model2silicon-2.png)](https://img.buidl.day/blog/model2silicon-2.png)
 
 - [TorchDynamo 개요](https://docs.pytorch.org/docs/2.14/user_guide/torch_compiler/torch.compiler_dynamo_overview.html)
 - [torch.compile 해부 1편: TorchDynamo, AOTAutograd, TorchInductor](https://hyper-accel.github.io/posts/torch-compile-anatomy/)
@@ -72,7 +76,7 @@ cubin은 대상 GPU의 기계어와 커널 실행에 필요한 메타데이터�
 
 HyperAccel은 LPU용 Legato backend를 torch.compile에 연결해 사용한다고 설명한다. 지금 설명했던 과정들을 LPU에 맞게 유사한 역할을 수행할 것으로 생각된다.
 
-![](https://img.buidl.day/blog/model2silicon-3.png)
+![Chapter 01 다이어그램 (model2silicon-3.png)](https://img.buidl.day/blog/model2silicon-3.png)
 
 - [TorchInductor post on PyTorch dev-discuss](https://dev-discuss.pytorch.org/t/torchinductor-a-pytorch-native-compiler-with-define-by-run-ir-and-symbolic-shapes/747)
 - [Learn by doing: TorchInductor Pattern Matcher](https://karthick.ai/blog/2026/Learn-By-Doing-Torchinductor-Pattern-Matcher/)
@@ -97,7 +101,7 @@ MatAdd<<<grid, block, sharedMemBytes, stream>>>(A, B, C);
 
 CUDA Graph가 여러 커널 실행, 메모리 복사와 그 의존 관계를 미리 준비해두고, 이후에는 묶어서 반복 실행하는식으로 최적화가 된다. 
 
-![](https://img.buidl.day/blog/model2silicon-4.png)
+![Chapter 01 다이어그램 (model2silicon-4.png)](https://img.buidl.day/blog/model2silicon-4.png)
 
 - [CUDA programming guide](https://docs.nvidia.com/cuda/cuda-programming-guide/02-basics/intro-to-cuda-cpp.html#intro-to-cuda-c)
 
@@ -114,8 +118,8 @@ thread block은 하나의 SM에 배치되고 shared memory를 공유함.
 L1 캐시는 한 SM 내부에서만 공유 가능한 캐시 역할을 함. (최신 아키텍쳐에서는 인접한 SM과 공유가 가능한것으로 알고 있긴 함)
 L1 캐시는 특히 shared memory라고 하는 개발자가 수동으로 제어할 수 있는 영역과 물리적으로 동일한 공간을 나눠씀.
 
-![](https://img.buidl.day/blog/model2silicon-5.png)
+![Chapter 01 다이어그램 (model2silicon-5.png)](https://img.buidl.day/blog/model2silicon-5.png)
 
 jax.jit -> StableHLO -(XLA)-> HLO -(XLA)-> LLO -> VLIW bundle(machine code) -> TPU IMEM
 
-![](https://img.buidl.day/blog/model2silicon-0.png)
+![Chapter 01 다이어그램 (model2silicon-0.png)](https://img.buidl.day/blog/model2silicon-0.png)

@@ -1,6 +1,8 @@
 ---
-title: "Chapter 05. Python에서 Triton 커널로 — 15분 핵심 압축 교안"
-description: "Chapter 05 15분 핵심 요약(Core Digest): 1D 블록 프로그래밍(tl.arange, mask), Fused Online Softmax, 온칩 SRAM 재사용 핵심 수식·비교표·손계산 예제·커널 코드 압축 정리 (집필: 이영빈 · yblee)"
+title: "[15분 압축] Ch.05 Triton 커널 입문 — Vector Add·Fused Softmax 핵심 코드"
+description: "15분 핵심 압축 교안: Triton SPMD 블록 인덱싱, tl.load 마스킹(-inf), HBM 왕복을 1/4로 줄이는 Fused Softmax 커널 코드와 손계산 (집필: 이영빈)"
+chapterNum: 5
+trackType: "digest"
 ---
 
 <WeekNavBar :chapter="5" topic="Python에서 Triton 커널로" :researchers="[{'id': 'mbsong', 'name': 'mbsong', 'label': 'mbsong (송무복)', 'badge': 'Vector Add & Fused Softmax'}, {'id': 'singon', 'name': 'singon', 'label': 'singon (김신곤)', 'badge': 'RTX 4070 실측 & 벤치마크'}, {'id': 'junpark', 'name': 'junpark', 'label': 'junpark (박준)', 'badge': 'Online Softmax & IR 분석'}, {'id': 'kiminjo', 'name': 'injokim', 'label': 'injokim (김인조)', 'badge': '블록 포인터 & 마스킹 정밀 해부'}, {'id': 'jaehyeong', 'name': 'jaehyeong', 'label': 'jaehyeong (이재형)', 'badge': 'Triton 프로그래밍 핵심 요약'}]" />

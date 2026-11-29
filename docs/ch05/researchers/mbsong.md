@@ -1,10 +1,14 @@
 ---
-title: "Chapter 05 심화 노트 (mbsong (송무복)) — Vector Add & Fused Softmax"
-description: "Tensor2Silicon Chapter 05 (Python에서 Triton 커널로) 연구진 심화 분석: CUDA 스레드 인덱싱과 Triton 블록 인덱싱을 대조하고, Fused Softmax가 HBM 왕복을 1/4로 줄이는 원리를 코드와 수식으로 정리했습니다."
+title: "Ch.05 Vector Add & Fused Softmax — 송무복(mbsong) 심화 노트"
+description: "Ch.05 Python에서 Triton 커널로 연구진 실측·심화 노트 (송무복(mbsong)): CUDA 스레드 인덱싱과 Triton 블록 인덱싱을 대조하고, Fused Softmax가 HBM 왕복을 1/4로 줄이는 원리를 코드와 수식으로 정리했습니다."
 researcherName: "mbsong (송무복)"
+chapterNum: 5
+trackType: "researcher"
 ---
 
 <WeekNavBar :chapter="5" topic="Python에서 Triton 커널로" :researchers="[{'id': 'mbsong', 'name': 'mbsong', 'label': 'mbsong (송무복)', 'badge': 'Vector Add & Fused Softmax'}, {'id': 'singon', 'name': 'singon', 'label': 'singon (김신곤)', 'badge': 'RTX 4070 실측 & 벤치마크'}, {'id': 'junpark', 'name': 'junpark', 'label': 'junpark (박준)', 'badge': 'Online Softmax & IR 분석'}, {'id': 'kiminjo', 'name': 'injokim', 'label': 'injokim (김인조)', 'badge': '블록 포인터 & 마스킹 정밀 해부'}, {'id': 'jaehyeong', 'name': 'jaehyeong', 'label': 'jaehyeong (이재형)', 'badge': 'Triton 프로그래밍 핵심 요약'}]" />
+
+# Chapter 05 심화 노트: Vector Add & Fused Softmax (송무복(mbsong))
 
 > 🧑‍🔬 **연구진 심화 분석 노트** — 작성자: **mbsong (송무복)** (`Vector Add & Fused Softmax`)
 >
@@ -12,7 +16,7 @@ researcherName: "mbsong (송무복)"
 
 ---
 
-# 5장: Python에서 Triton 커널로
+## 5장: Python에서 Triton 커널로
 
 **프로그램 하나가 원소 블록을 처리한다. Fusion은 중간 결과의 HBM 왕복을 줄인다.**
 

@@ -13,7 +13,17 @@ import json
 import os
 import re
 import shutil
+import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from seo_hub_builder import (
+    build_404_markdown,
+    build_faq_markdown,
+    build_glossary_markdown,
+    generate_llms_and_rss_and_robots,
+)
+from generate_seo_assets import generate_all_og_cards, generate_favicons_and_manifest
 
 ROOT_DIR = Path("/home/leeyb/t2s")
 REPO_DIR = ROOT_DIR / "tensor2silicon-lab-main"
@@ -562,6 +572,9 @@ def sanitize_markdown_for_vitepress(md_text: str, ch_num: int, is_researcher: bo
         alt = match.group(1)
         url = match.group(2).strip()
         if url.startswith(("http://", "https://", "/assets/", "/decks/")):
+            if not alt or not alt.strip():
+                fname = url.rstrip("/").split("/")[-1].split("?")[0]
+                return f"![Chapter 0{ch_num} 다이어그램 ({fname})]({url})"
             return match.group(0)
         clean_alt = alt if alt and alt != "image.png" else "원본 노션 첨부 도식"
         return f'> 🖼️ *[도식 참고: {clean_alt}]*'
@@ -1710,6 +1723,82 @@ def build_seo_frontmatter(title: str, description: str, extra=None) -> str:
     return "\n".join(lines)
 
 
+def demote_markdown_h1_outside_fences(md_text: str) -> str:
+    lines = md_text.split("\n")
+    out = []
+    in_fence = False
+    fence_marker = ""
+    for line in lines:
+        stripped = line.lstrip()
+        if not in_fence:
+            m = re.match(r"^(`{3,}|~{3,})", stripped)
+            if m:
+                in_fence = True
+                fence_marker = m.group(1)
+                out.append(line)
+                continue
+        else:
+            if stripped.startswith(fence_marker) and re.match(r"^(`{3,}|~{3,})\s*$", stripped):
+                in_fence = False
+                fence_marker = ""
+            out.append(line)
+            continue
+
+        if re.match(r"^#\s+\S", line):
+            out.append("#" + line)
+        else:
+            out.append(line)
+    return "\n".join(out)
+
+
+CHAPTER_SEO_META = {
+    1: {
+        "main_title": "Ch.01 모델에서 실리콘까지 — torch.compile·OpenXLA·MAX 실행 스택 해부",
+        "main_desc": "PyTorch 2.0(torch.compile·TorchInductor), JAX·OpenXLA, Modular MAX·Mojo 5대 실행 계층 비교와 Epilogue Fusion 손계산 (집필: 이영빈 · yblee)",
+        "guide_title": "[15분 압축] Ch.01 모델에서 실리콘까지 — AI 실행 스택·컴파일러 핵심 요약",
+        "guide_desc": "15분 핵심 압축 교안: AI 실행 스택 5대 계층, torch.compile vs OpenXLA vs MAX 비교표, Epilogue Fusion 손계산 정리 (집필: 이영빈 · yblee)",
+    },
+    2: {
+        "main_title": "Ch.02 커널의 시간과 메모리 병목 — Memory-Bound·SRAM vs HBM·Kernel Fusion",
+        "main_desc": "GPU 커널 실행 시간 분해(연산 F/P vs 데이터 이동 Q/BW), 6T SRAM·HBM 메모리 계층, Vector Add와 Kernel Fusion 가속 배수 손계산 (집필: 이영빈 · yblee)",
+        "guide_title": "[15분 압축] Ch.02 커널의 시간과 메모리 — 연산 vs 대역폭 병목·퓨전 요약",
+        "guide_desc": "15분 핵심 압축 교안: Compute-Bound vs Memory-Bound 판별식, SRAM·HBM 계층 비교, Kernel Fusion 데이터 이동 절감 손계산 (집필: 이영빈 · yblee)",
+    },
+    3: {
+        "main_title": "Ch.03 Roofline과 Tiling — 산술 강도(I=F/Q)·2D 행렬곱 타일링 완전 해부",
+        "main_desc": "Roofline 성능 상한 모델, 산술 강도(I = F/Q)와 하드웨어 분기점(I*) 계산, 2D 블록 타일링을 통한 온칩 SRAM 재사용과 용량 한계 (집필: 이영빈 · yblee)",
+        "guide_title": "[15분 압축] Ch.03 Roofline과 Tiling — 산술 강도·타일 재사용 핵심 공식",
+        "guide_desc": "15분 핵심 압축 교안: 산술 강도(I = F/Q), 하드웨어 분기점(I*), 타일 크기별 HBM 트래픽 감소율과 Shared Memory 한도 손계산 (집필: 이영빈 · yblee)",
+    },
+    4: {
+        "main_title": "Ch.04 xPU 아키텍처 비교 — GPU(SIMT)·TPU(Systolic)·NPU & LLM 추론 병목",
+        "main_desc": "GPU(SIMT) vs TPU(Systolic Array) vs NPU 구조 비교, 2:4 Sparsity 스펙 함정 해독, LLM 서빙 Prefill(TTFT)·Decode(TPOT) 병목 손계산 (집필: 이영빈)",
+        "guide_title": "[15분 압축] Ch.04 xPU 비교 가이드 — GPU·TPU·NPU & Prefill·Decode 병목",
+        "guide_desc": "15분 핵심 압축 교안: GPU·TPU·NPU 아키텍처 비교표, 스펙시트 정규화 기준, LLM Prefill(연산 병목) vs Decode(HBM 대역폭 병목) 핵심 요약 (집필: 이영빈)",
+    },
+    5: {
+        "main_title": "Ch.05 Python에서 Triton 커널로 — 블록 포인터·마스킹·Fused Softmax 구현",
+        "main_desc": "Triton(@triton.jit) 1D 블록 포인터(tl.arange), 경계 마스킹과 -inf 패딩 원리, 온칩 리덕션 기반 Fused Softmax 구현 및 대역폭 계산 (집필: 이영빈)",
+        "guide_title": "[15분 압축] Ch.05 Triton 커널 입문 — Vector Add·Fused Softmax 핵심 코드",
+        "guide_desc": "15분 핵심 압축 교안: Triton SPMD 블록 인덱싱, tl.load 마스킹(-inf), HBM 왕복을 1/4로 줄이는 Fused Softmax 커널 코드와 손계산 (집필: 이영빈)",
+    },
+    6: {
+        "main_title": "Ch.06 Tiled MatMul과 컴파일 과정 — 2D GEMM·Autotune·TTIR→PTX→SASS",
+        "main_desc": "Triton 2D 타일 행렬곱(GEMM), L2 캐시 Grouped Ordering(GROUP_SIZE_M), Autotune, TTIR → TTGIR → LLVM IR → PTX → SASS 하향 변환 해부 (집필: 이영빈)",
+        "guide_title": "[15분 압축] Ch.06 Tiled MatMul & 다단계 IR — 2D 타일 GEMM·TTIR→SASS 요약",
+        "guide_desc": "15분 핵심 압축 교안: Triton 2D 포인터 브로드캐스팅, GROUP_SIZE_M L2 캐시 재사용, num_stages SRAM 계산 및 TTIR→TTGIR→PTX→SASS 핵심 정리 (집필: 이영빈)",
+    },
+}
+
+
+def format_researcher_display_name(raw_name: str) -> str:
+    # e.g. "mbsong (송무복)" -> "송무복·mbsong" for clean, non-nested SERP titles
+    m = re.match(r"^([a-zA-Z0-9_-]+)\s*\(([^)]+)\)$", raw_name.strip())
+    if m:
+        return f"{m.group(2)}({m.group(1)})"
+    return raw_name
+
+
 def generate_all():
     SITE_URL = "https://legato-user-group.github.io/tensor2silicon-lab"
     DOCS_DIR.mkdir(parents=True, exist_ok=True)
@@ -1778,8 +1867,8 @@ def generate_all():
     index_md = """---
 layout: home
 title: "Tensor2Silicon: AI 모델에서 가속기 커널까지"
-titleTemplate: "실행 스택·Roofline·타일링·Triton·다단계 IR 기술 웹북 (집필: 이영빈)"
-description: "PyTorch·Transformer 수식 한 줄이 그래프(IR), 컴파일러(torch.compile, OpenXLA, MAX), 런타임을 거쳐 GPU·TPU·NPU 실리콘 명령어(Triton, TTIR, TTGIR, PTX, SASS)에 도달하기까지의 전 과정을 정량적 손계산과 커널 실습으로 완주하는 6장 완결 기술 웹북. 대표 저자: 이영빈(Youngbin Lee, yblee)."
+titleTemplate: "AI 실행 스택·Roofline·타일링·Triton·다단계 IR 기술 웹북 (집필: 이영빈)"
+description: "PyTorch·Transformer 수식이 그래프(IR)·컴파일러(torch.compile, OpenXLA, MAX)·런타임을 거쳐 GPU·TPU·NPU 실리콘 명령어(Triton, TTIR, PTX, SASS)에 도달하는 전 과정을 다룬 6장 완결 기술 웹북 (대표 저자: 이영빈 · yblee)"
 
 hero:
   name: "Tensor2Silicon"
@@ -1793,8 +1882,11 @@ hero:
       text: "📘 Chapter 01 · 전체 심화 본문 읽기"
       link: /ch01/
     - theme: alt
-      text: "📖 책 소개 & 5대 계층 아키텍처"
-      link: /intro/overview
+      text: "❓ 직무별 독서 로드맵 & FAQ"
+      link: /intro/faq
+    - theme: alt
+      text: "📖 핵심 용어 사전 (42선)"
+      link: /intro/glossary
 
 features:
   - icon: ⚡
@@ -1835,7 +1927,7 @@ features:
 
 | 장 (Chapter) | 제목 · 본문 집필: 이영빈 (`yblee`) | 능동 학습 퀘스트 & 인터랙티브 도구 (`5/5` 마스터리) | 듀얼 트랙 바로가기 |
 | :---: | :--- | :--- | :---: |
-| **Preface** | **책 소개 & 5대 실행 스택** | 집필 원칙, 모델→실리콘 5대 계층 아키텍처, 저자 & 연구진 아카이브 | [서문 보기](./intro/overview) |
+| **Preface** | **책 소개 · 독서 로드맵 · 핵심 용어 사전** | 5대 실행 스택 아키텍처, 직무별 추천 코스(FAQ 14선), 핵심 용어 42선 | [서문](./intro/overview) · [FAQ](./intro/faq) · [용어사전](./intro/glossary) |
 | **Chapter 01** | **모델에서 실리콘까지** | 실행 스택 역할 매칭 미션 + Epilogue Fusion 손계산 + **인터랙티브 슬라이드 덱** | [⚡ 15분 압축](./ch01/guide) · [📘 심화 본문](./ch01/) |
 | **Chapter 02** | **커널의 시간은 어디에서 소비되는가** | 용량 vs 대역폭 진단 + Fusion 속도 배수 계산 + **병목 전환 타일 탐색 미션** | [⚡ 15분 압축](./ch02/guide) · [📘 심화 본문](./ch02/) |
 | **Chapter 03** | **Roofline과 Tiling** | 산술 강도($I = F/Q$) 예측 + 타일 읽기량 손계산 + **Roofline & SRAM 제약 돌파 미션** | [⚡ 15분 압축](./ch03/guide) · [📘 심화 본문](./ch03/) |
@@ -1852,6 +1944,15 @@ features:
     )
     overview_md = overview_fm + build_overview_markdown()
     (DOCS_DIR / "intro" / "overview.md").write_text(overview_md, encoding="utf-8")
+
+    # 2b. Build Glossary, FAQ & Custom 404 Pages
+    glossary_md = build_glossary_markdown(build_seo_frontmatter)
+    (DOCS_DIR / "intro" / "glossary.md").write_text(glossary_md, encoding="utf-8")
+
+    faq_md = build_faq_markdown(build_seo_frontmatter)
+    (DOCS_DIR / "intro" / "faq.md").write_text(faq_md, encoding="utf-8")
+
+    (DOCS_DIR / "404.md").write_text(build_404_markdown(), encoding="utf-8")
 
     # 3. Build Authors & Researchers Archive Matrix (docs/intro/contributors.md)
     contrib_fm = build_seo_frontmatter(
@@ -1883,11 +1984,11 @@ features:
         "## 🧑‍🔬 공동 검증 & 심화 리서치 연구진 (Contributing Researchers)\n",
         "| 프로필 | 이름 (핸들) | 주요 연구 기여 및 하드웨어 실측 분야 | GitHub |",
         "| :---: | :--- | :--- | :---: |",
-        "| <img src=\"https://github.com/Jake-Song.png\" width=\"56\" style=\"border-radius:50%\" /> | **송무복 (`mbsong`)** | 🔬 A100 실측 IR 아티팩트 구축 · GPU/TPU 아키텍처 심층 비교 | [@Jake-Song](https://github.com/Jake-Song) |",
-        "| <img src=\"https://github.com/SinGonKim.png\" width=\"56\" style=\"border-radius:50%\" /> | **김신곤 (`singon`)** | 🧮 정량적 손계산 해설 · 아키텍처 시각화 & RTX 4070 실측 | [@SinGonKim](https://github.com/SinGonKim) |",
-        "| <img src=\"https://github.com/currybab.png\" width=\"56\" style=\"border-radius:50%\" /> | **박준 (`junpark`)** | 🔥 RTX 5090 (`sm_120`) PTX 실측 · 하드웨어 물리 계층 해부 | [@currybab](https://github.com/currybab) |",
-        "| <img src=\"https://github.com/Kiminjo.png\" width=\"56\" style=\"border-radius:50%\" /> | **김인조 (`injokim`)** | 🖥️ 인터랙티브 HTML 시각화 제작 · 수식 유도 & MLIR 파이프라인 정리 | [@Kiminjo](https://github.com/Kiminjo) |",
-        "| <img src=\"https://github.com/eloqlo.png\" width=\"56\" style=\"border-radius:50%\" /> | **이재형 (`jaehyeong`)** | 📐 핵심 개념 요약 · 컴파일 파이프라인 & 타일링 구조 정리 | [@eloqlo](https://github.com/eloqlo) |\n",
+        "| <img src=\"https://github.com/Jake-Song.png\" alt=\"송무복 (mbsong) 프로필\" width=\"56\" style=\"border-radius:50%\" /> | **송무복 (`mbsong`)** | 🔬 A100 실측 IR 아티팩트 구축 · GPU/TPU 아키텍처 심층 비교 | [@Jake-Song](https://github.com/Jake-Song) |",
+        "| <img src=\"https://github.com/SinGonKim.png\" alt=\"김신곤 (singon) 프로필\" width=\"56\" style=\"border-radius:50%\" /> | **김신곤 (`singon`)** | 🧮 정량적 손계산 해설 · 아키텍처 시각화 & RTX 4070 실측 | [@SinGonKim](https://github.com/SinGonKim) |",
+        "| <img src=\"https://github.com/currybab.png\" alt=\"박준 (junpark) 프로필\" width=\"56\" style=\"border-radius:50%\" /> | **박준 (`junpark`)** | 🔥 RTX 5090 (`sm_120`) PTX 실측 · 하드웨어 물리 계층 해부 | [@currybab](https://github.com/currybab) |",
+        "| <img src=\"https://github.com/Kiminjo.png\" alt=\"김인조 (injokim) 프로필\" width=\"56\" style=\"border-radius:50%\" /> | **김인조 (`injokim`)** | 🖥️ 인터랙티브 HTML 시각화 제작 · 수식 유도 & MLIR 파이프라인 정리 | [@Kiminjo](https://github.com/Kiminjo) |",
+        "| <img src=\"https://github.com/eloqlo.png\" alt=\"이재형 (jaehyeong) 프로필\" width=\"56\" style=\"border-radius:50%\" /> | **이재형 (`jaehyeong`)** | 📐 핵심 개념 요약 · 컴파일 파이프라인 & 타일링 구조 정리 | [@eloqlo](https://github.com/eloqlo) |\n",
         "---\n",
         "## 📚 장별 전체 수록 문서 매트릭스 (Chapter Matrix)\n",
         "| 장 (Chapter) | 📘 심화 본문 (이영빈) | ⚡ 15분 압축 교안 (이영빈) | `mbsong` | `singon` | `junpark` | `injokim` | `jaehyeong` |",
@@ -1922,11 +2023,13 @@ features:
         nav_bar = build_chapter_nav_bar_tag(ch)
         synthesis_block = build_researcher_synthesis_section(ch)
         tldr_card_block = build_tldr_map_card(ch)
+        seo_ch = CHAPTER_SEO_META[ch]
 
         # 4a. Main Chapter (docs/ch0X/index.md)
         main_fm = build_seo_frontmatter(
-            f"Chapter 0{ch}. {meta['title']} — 심화 본문",
-            f"Chapter 0{ch} 심화 본문: {meta['subtitle']} · {meta['question']} (집필: 이영빈 · yblee)"
+            seo_ch["main_title"],
+            seo_ch["main_desc"],
+            extra={"chapterNum": ch, "trackType": "main"},
         )
         main_raw = meta["main_src"].read_text(encoding="utf-8")
         if main_raw.lstrip().startswith("## "):
@@ -1990,8 +2093,9 @@ features:
 
         # 4b. Core Digest / Chapter Summary & Calculation Exercises (docs/ch0X/guide.md)
         guide_fm = build_seo_frontmatter(
-            f"Chapter 0{ch}. {meta['title']} — 15분 핵심 압축 교안",
-            f"Chapter 0{ch} 15분 핵심 요약(Core Digest): {meta['subtitle']} 핵심 수식·비교표·손계산 예제·커널 코드 압축 정리 (집필: 이영빈 · yblee)"
+            seo_ch["guide_title"],
+            seo_ch["guide_desc"],
+            extra={"chapterNum": ch, "trackType": "digest"},
         )
         if digest_file.exists():
             d_raw = sanitize_markdown_for_vitepress(digest_file.read_text(encoding="utf-8").lstrip(), ch_num=ch)
@@ -2021,19 +2125,23 @@ features:
 
         # 4c. Researcher Deep-Dive Notes (docs/ch0X/researchers/<id>.md)
         for r in meta["researchers"]:
+            disp_name = format_researcher_display_name(r["name"])
+            res_desc = f"Ch.0{ch} {meta['title']} 연구진 실측·심화 노트 ({disp_name}): {r['summary']}"
+            if len(res_desc) > 152:
+                res_desc = res_desc[:149].rstrip() + "..."
             res_fm = build_seo_frontmatter(
-                f"Chapter 0{ch} 심화 노트 ({r['name']}) — {r['badge']}",
-                f"Tensor2Silicon Chapter 0{ch} ({meta['title']}) 연구진 심화 분석: {r['summary']}",
-                extra={"researcherName": r["name"]}
+                f"Ch.0{ch} {r['badge']} — {disp_name} 심화 노트",
+                res_desc,
+                extra={"researcherName": r["name"], "chapterNum": ch, "trackType": "researcher"},
             )
             r_parts = [
                 res_fm,
                 nav_bar,
+                f"# Chapter 0{ch} 심화 노트: {r['badge']} ({disp_name})\n\n",
                 f'> 🧑‍🔬 **연구진 심화 분석 노트** — 작성자: **{r["name"]}** (`{r["badge"]}`)\n>\n'
                 f'> 💡 **핵심 기여 요약**: {r["summary"]}\n\n---\n\n'
             ]
             if "html_decks" in r and r["html_decks"]:
-                r_parts.append(f"# Chapter 0{ch} 인터랙티브 학습 노트 & 슬라이드 덱 ({r['name']})\n\n")
                 for deck in r["html_decks"]:
                     r_parts.append(
                         f"## {deck['title']}\n\n"
@@ -2043,8 +2151,7 @@ features:
             for idx, fpath in enumerate(r["files"]):
                 if fpath.exists():
                     f_raw = fpath.read_text(encoding="utf-8")
-                    if f_raw.lstrip().startswith("## "):
-                        f_raw = "#" + f_raw.lstrip()
+                    f_raw = demote_markdown_h1_outside_fences(f_raw)
                     if idx > 0:
                         r_parts.append("\n\n---\n\n")
                     f_clean = sanitize_markdown_for_vitepress(f_raw, ch_num=ch, is_researcher=True)
@@ -2052,7 +2159,19 @@ features:
 
             (res_dir / f"{r['id']}.md").write_text("".join(r_parts), encoding="utf-8")
 
-    print("Successfully generated complete 6-Chapter T2S WebBook (Chapter 01 ~ Chapter 06)!")
+    # 5. Generate robots.txt, llms.txt, llms-full.txt, feed.xml, favicons, and 23 OpenGraph 1200x630 PNG cards
+    generate_llms_and_rss_and_robots(
+        DOCS_DIR / "public",
+        CHAPTERS_META,
+        BOOK_DIR,
+        overview_md,
+        glossary_md,
+        faq_md,
+    )
+    generate_favicons_and_manifest()
+    generate_all_og_cards()
+
+    print("Successfully generated complete 6-Chapter T2S WebBook + Full SEO/AEO Hubs & OG Assets!")
 
 
 if __name__ == "__main__":

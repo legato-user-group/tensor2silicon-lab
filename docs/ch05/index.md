@@ -1,6 +1,8 @@
 ---
-title: "Chapter 05. Python에서 Triton 커널로 — 심화 본문"
-description: "Chapter 05 심화 본문: 1D 블록 프로그래밍(tl.arange, mask), Fused Online Softmax, 온칩 SRAM 재사용 · Python 기반 커널 DSL(Triton)로 블록 단위 프로그래밍과 메모리 접근을 어떻게 제어할까? (집필: 이영빈 · yblee)"
+title: "Ch.05 Python에서 Triton 커널로 — 블록 포인터·마스킹·Fused Softmax 구현"
+description: "Triton(@triton.jit) 1D 블록 포인터(tl.arange), 경계 마스킹과 -inf 패딩 원리, 온칩 리덕션 기반 Fused Softmax 구현 및 대역폭 계산 (집필: 이영빈)"
+chapterNum: 5
+trackType: "main"
 ---
 
 <WeekNavBar :chapter="5" topic="Python에서 Triton 커널로" :researchers="[{'id': 'mbsong', 'name': 'mbsong', 'label': 'mbsong (송무복)', 'badge': 'Vector Add & Fused Softmax'}, {'id': 'singon', 'name': 'singon', 'label': 'singon (김신곤)', 'badge': 'RTX 4070 실측 & 벤치마크'}, {'id': 'junpark', 'name': 'junpark', 'label': 'junpark (박준)', 'badge': 'Online Softmax & IR 분석'}, {'id': 'kiminjo', 'name': 'injokim', 'label': 'injokim (김인조)', 'badge': '블록 포인터 & 마스킹 정밀 해부'}, {'id': 'jaehyeong', 'name': 'jaehyeong', 'label': 'jaehyeong (이재형)', 'badge': 'Triton 프로그래밍 핵심 요약'}]" />

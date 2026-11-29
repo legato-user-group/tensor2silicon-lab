@@ -1,10 +1,14 @@
 ---
-title: "Chapter 06 심화 노트 (junpark (박준)) — RTX 5090 (sm_120) 실측 해부"
-description: "Tensor2Silicon Chapter 06 (Tiled MatMul과 컴파일 과정) 연구진 심화 분석: 최신 Blackwell RTX 5090(sm_120)에서 mma.sync.aligned.m16n8k16 명령 개수(워프당 64개)와 num_stages=4 순환 버퍼 동작을 PTX 수준에서 검증했습니다."
+title: "Ch.06 RTX 5090 (sm_120) 실측 해부 — 박준(junpark) 심화 노트"
+description: "Ch.06 Tiled MatMul과 컴파일 과정 연구진 실측·심화 노트 (박준(junpark)): 최신 Blackwell RTX 5090(sm_120)에서 mma.sync.aligned.m16n8k16 명령 개수(워프당 64개)와 num_stages=4 순환 버퍼 동..."
 researcherName: "junpark (박준)"
+chapterNum: 6
+trackType: "researcher"
 ---
 
 <WeekNavBar :chapter="6" topic="Tiled MatMul과 컴파일 과정" :researchers="[{'id': 'mbsong', 'name': 'mbsong', 'label': 'mbsong (송무복)', 'badge': 'NVIDIA A100 IR·SASS 실측'}, {'id': 'junpark', 'name': 'junpark', 'label': 'junpark (박준)', 'badge': 'RTX 5090 (sm_120) 실측 해부'}, {'id': 'singon', 'name': 'singon', 'label': 'singon (김신곤)', 'badge': 'L2 그룹핑 손계산 & IR 대응표'}, {'id': 'injokim', 'name': 'injokim', 'label': 'injokim (김인조)', 'badge': '알고리즘 & MLIR 하향 변환 종합'}, {'id': 'jaehyeong', 'name': 'jaehyeong', 'label': 'jaehyeong (이재형)', 'badge': '핵심 코드 & 컴파일 단계 요약'}]" />
+
+# Chapter 06 심화 노트: RTX 5090 (sm_120) 실측 해부 (박준(junpark))
 
 > 🧑‍🔬 **연구진 심화 분석 노트** — 작성자: **junpark (박준)** (`RTX 5090 (sm_120) 실측 해부`)
 >
@@ -12,7 +16,7 @@ researcherName: "junpark (박준)"
 
 ---
 
-# 6장 정리: Tiled MatMul과 컴파일 과정
+## 6장 정리: Tiled MatMul과 컴파일 과정
 
 Tutorial 03의 `matmul_kernel` 하나를 두 방향에서 읽었다. 첫째는 알고리즘 쪽이다. 출력 타일 하나를 맡은 프로그램이 2차원 포인터 블록으로 A, B 타일을 읽고 K축을 따라 누적한다. 이때 타일 크기와 실행 순서가 HBM 이동량을 정한다(1~3절). 둘째는 컴파일러 쪽이다. 같은 코드가 TTIR → TTGIR → LLVM IR → PTX → CUBIN을 거치면서 레이아웃, 파이프라이닝, Tensor Core 명령이 붙는다(4~5절). 공통 예제(M = N = K = 4096)는 가상 하드웨어로 손 계산하고, RTX 5090에서 직접 재서 비교했다(6절).
 

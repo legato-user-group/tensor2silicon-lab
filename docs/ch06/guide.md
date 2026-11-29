@@ -1,6 +1,8 @@
 ---
-title: "Chapter 06. Tiled MatMul과 컴파일 과정 — 15분 핵심 압축 교안"
-description: "Chapter 06 15분 핵심 요약(Core Digest): 2D 포인터 브로드캐스팅, L2 Grouped Ordering, Autotune, 다단계 IR(TTIR→TTGIR→PTX→SASS) 핵심 수식·비교표·손계산 예제·커널 코드 압축 정리 (집필: 이영빈 · yblee)"
+title: "[15분 압축] Ch.06 Tiled MatMul & 다단계 IR — 2D 타일 GEMM·TTIR→SASS 요약"
+description: "15분 핵심 압축 교안: Triton 2D 포인터 브로드캐스팅, GROUP_SIZE_M L2 캐시 재사용, num_stages SRAM 계산 및 TTIR→TTGIR→PTX→SASS 핵심 정리 (집필: 이영빈)"
+chapterNum: 6
+trackType: "digest"
 ---
 
 <WeekNavBar :chapter="6" topic="Tiled MatMul과 컴파일 과정" :researchers="[{'id': 'mbsong', 'name': 'mbsong', 'label': 'mbsong (송무복)', 'badge': 'NVIDIA A100 IR·SASS 실측'}, {'id': 'junpark', 'name': 'junpark', 'label': 'junpark (박준)', 'badge': 'RTX 5090 (sm_120) 실측 해부'}, {'id': 'singon', 'name': 'singon', 'label': 'singon (김신곤)', 'badge': 'L2 그룹핑 손계산 & IR 대응표'}, {'id': 'injokim', 'name': 'injokim', 'label': 'injokim (김인조)', 'badge': '알고리즘 & MLIR 하향 변환 종합'}, {'id': 'jaehyeong', 'name': 'jaehyeong', 'label': 'jaehyeong (이재형)', 'badge': '핵심 코드 & 컴파일 단계 요약'}]" />

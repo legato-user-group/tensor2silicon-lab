@@ -1,6 +1,8 @@
 ---
-title: "Chapter 06. Tiled MatMul과 컴파일 과정 — 심화 본문"
-description: "Chapter 06 심화 본문: 2D 포인터 브로드캐스팅, L2 Grouped Ordering, Autotune, 다단계 IR(TTIR→TTGIR→PTX→SASS) · Python으로 작성한 2D Tiled MatMul 커널은 어떻게 데이터를 재사용하며, 어떤 컴파일 단계를 거쳐 GPU 기계어가 될까? (집필: 이영빈 · yblee)"
+title: "Ch.06 Tiled MatMul과 컴파일 과정 — 2D GEMM·Autotune·TTIR→PTX→SASS"
+description: "Triton 2D 타일 행렬곱(GEMM), L2 캐시 Grouped Ordering(GROUP_SIZE_M), Autotune, TTIR → TTGIR → LLVM IR → PTX → SASS 하향 변환 해부 (집필: 이영빈)"
+chapterNum: 6
+trackType: "main"
 ---
 
 <WeekNavBar :chapter="6" topic="Tiled MatMul과 컴파일 과정" :researchers="[{'id': 'mbsong', 'name': 'mbsong', 'label': 'mbsong (송무복)', 'badge': 'NVIDIA A100 IR·SASS 실측'}, {'id': 'junpark', 'name': 'junpark', 'label': 'junpark (박준)', 'badge': 'RTX 5090 (sm_120) 실측 해부'}, {'id': 'singon', 'name': 'singon', 'label': 'singon (김신곤)', 'badge': 'L2 그룹핑 손계산 & IR 대응표'}, {'id': 'injokim', 'name': 'injokim', 'label': 'injokim (김인조)', 'badge': '알고리즘 & MLIR 하향 변환 종합'}, {'id': 'jaehyeong', 'name': 'jaehyeong', 'label': 'jaehyeong (이재형)', 'badge': '핵심 코드 & 컴파일 단계 요약'}]" />

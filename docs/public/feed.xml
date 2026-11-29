@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:dc="http://purl.org/dc/elements/1.1/">
+  <channel>
+    <title>Tensor2Silicon: AI 모델에서 가속기 커널까지</title>
+    <link>https://legato-user-group.github.io/tensor2silicon-lab/</link>
+    <atom:link href="https://legato-user-group.github.io/tensor2silicon-lab/feed.xml" rel="self" type="application/rss+xml" />
+    <description>PyTorch·Transformer 수식에서 그래프(IR), 컴파일러, 런타임, GPU·TPU·NPU 실리콘 명령어까지 연결하는 전 6장 완결 기술 웹북 (집필: 이영빈 · yblee)</description>
+    <language>ko-KR</language>
+    <lastBuildDate>Sun, 29 Nov 2026 00:27:03 GMT</lastBuildDate>
+    <item>
+      <title>Tensor2Silicon 서문: AI 실행 스택 5대 계층 아키텍처</title>
+      <link>https://legato-user-group.github.io/tensor2silicon-lab/intro/overview.html</link>
+      <guid isPermaLink="true">https://legato-user-group.github.io/tensor2silicon-lab/intro/overview.html</guid>
+      <description>PyTorch·Transformer 수식이 그래프(IR), 컴파일러, 런타임을 거쳐 GPU·TPU·NPU 실리콘 명령어에 도달하는 5대 계층 구조 소개 (집필: 이영빈)</description>
+      <dc:creator>이영빈 (Youngbin Lee, yblee)</dc:creator>
+      <pubDate>Sun, 29 Nov 2026 00:27:03 GMT</pubDate>
+    </item>
+    <item>
+      <title>AI 컴파일러·GPU 커널 핵심 용어 사전 (Glossary)</title>
+      <link>https://legato-user-group.github.io/tensor2silicon-lab/intro/glossary.html</link>
+      <guid isPermaLink="true">https://legato-user-group.github.io/tensor2silicon-lab/intro/glossary.html</guid>
+      <description>산술 강도, Roofline, Tiling, torch.compile, OpenXLA, Triton, TTIR·TTGIR·PTX·SASS 핵심 기술 용어 레퍼런스</description>
+      <dc:creator>이영빈 (Youngbin Lee, yblee)</dc:creator>
+      <pubDate>Sun, 29 Nov 2026 00:27:03 GMT</pubDate>
+    </item>
+    <item>
+      <title>자주 묻는 질문(FAQ) &amp; 직무별 AI 커널·컴파일러 독서 로드맵</title>
+      <link>https://legato-user-group.github.io/tensor2silicon-lab/intro/faq.html</link>
+      <guid isPermaLink="true">https://legato-user-group.github.io/tensor2silicon-lab/intro/faq.html</guid>
+      <description>실무 엔지니어가 가장 자주 묻는 AI 실행 스택·메모리 병목·Roofline·Triton 질문 14선 해답</description>
+      <dc:creator>이영빈 (Youngbin Lee, yblee)</dc:creator>
+      <pubDate>Sun, 29 Nov 2026 00:27:03 GMT</pubDate>
+    </item>
+    <item>
+      <title>Chapter 01. 모델에서 실리콘까지 — 전체 심화 본문 (집필: 이영빈)</title>
+      <link>https://legato-user-group.github.io/tensor2silicon-lab/ch01/</link>
+      <guid isPermaLink="true">https://legato-user-group.github.io/tensor2silicon-lab/ch01/</guid>
+      <description>AI 실행 스택 5대 계층 해부 — PyTorch, JAX·OpenXLA, Modular MAX·Mojo, Triton · 핵심 질문: 모델의 연산 하나가 가속기에서 실행되기까지 어떤 단계를 거치며, 각 단계는 무엇을 담당할까?</description>
+      <dc:creator>이영빈 (Youngbin Lee, yblee)</dc:creator>
+      <pubDate>Sun, 29 Nov 2026 00:27:03 GMT</pubDate>
+    </item>
+    <item>
+      <title>[15분 핵심 압축] Chapter 01. 모델에서 실리콘까지 (Core Digest)</title>
+      <link>https://legato-user-group.github.io/tensor2silicon-lab/ch01/guide.html</link>
+      <guid isPermaLink="true">https://legato-user-group.github.io/tensor2silicon-lab/ch01/guide.html</guid>
+      <description>15분 핵심 요약 — AI 실행 스택 5대 계층 해부 — PyTorch, JAX·OpenXLA, Modular MAX·Mojo, Triton 수식·비교표·손계산·코드 총정리</description>
+      <dc:creator>이영빈 (Youngbin Lee, yblee)</dc:creator>
+      <pubDate>Sun, 29 Nov 2026 00:27:03 GMT</pubDate>
+    </item>
+    <item>
+      <title>Chapter 02. 커널의 시간은 어디에서 소비되는가 — 전체 심화 본문 (집필: 이영빈)</title>
+      <link>https://legato-user-group.github.io/tensor2silicon-lab/ch02/</link>
+      <guid isPermaLink="true">https://legato-user-group.github.io/tensor2silicon-lab/ch02/</guid>
+      <description>연산 시간 vs 메모리 이동 시간, HBM 대역폭, Vector Add와 Kernel Fusion · 핵심 질문: 같은 연산인데 왜 어떤 커널은 빠르고 어떤 커널은 느릴까? 계산 시간과 데이터 이동 시간을 어떻게 구분할까?</description>
+      <dc:creator>이영빈 (Youngbin Lee, yblee)</dc:creator>
+      <pubDate>Sun, 29 Nov 2026 00:27:03 GMT</pubDate>
+    </item>
+    <item>
+      <title>[15분 핵심 압축] Chapter 02. 커널의 시간은 어디에서 소비되는가 (Core Digest)</title>
+      <link>https://legato-user-group.github.io/tensor2silicon-lab/ch02/guide.html</link>
+      <guid isPermaLink="true">https://legato-user-group.github.io/tensor2silicon-lab/ch02/guide.html</guid>
+      <description>15분 핵심 요약 — 연산 시간 vs 메모리 이동 시간, HBM 대역폭, Vector Add와 Kernel Fusion 수식·비교표·손계산·코드 총정리</description>
+      <dc:creator>이영빈 (Youngbin Lee, yblee)</dc:creator>
+      <pubDate>Sun, 29 Nov 2026 00:27:03 GMT</pubDate>
+    </item>
+    <item>
+      <title>Chapter 03. Roofline과 Tiling — 전체 심화 본문 (집필: 이영빈)</title>
+      <link>https://legato-user-group.github.io/tensor2silicon-lab/ch03/</link>
+      <guid isPermaLink="true">https://legato-user-group.github.io/tensor2silicon-lab/ch03/</guid>
+      <description>산술 강도(I = F/Q), Roofline 상한 모델, 온칩 메모리 데이터 재사용 · 핵심 질문: 같은 계산을 하면서 데이터를 덜 읽어오면 커널은 얼마나 빨라질 수 있을까?</description>
+      <dc:creator>이영빈 (Youngbin Lee, yblee)</dc:creator>
+      <pubDate>Sun, 29 Nov 2026 00:27:03 GMT</pubDate>
+    </item>
+    <item>
+      <title>[15분 핵심 압축] Chapter 03. Roofline과 Tiling (Core Digest)</title>
+      <link>https://legato-user-group.github.io/tensor2silicon-lab/ch03/guide.html</link>
+      <guid isPermaLink="true">https://legato-user-group.github.io/tensor2silicon-lab/ch03/guide.html</guid>
+      <description>15분 핵심 요약 — 산술 강도(I = F/Q), Roofline 상한 모델, 온칩 메모리 데이터 재사용 수식·비교표·손계산·코드 총정리</description>
+      <dc:creator>이영빈 (Youngbin Lee, yblee)</dc:creator>
+      <pubDate>Sun, 29 Nov 2026 00:27:03 GMT</pubDate>
+    </item>
+    <item>
+      <title>Chapter 04. xPU를 어떻게 비교할 것인가 — 전체 심화 본문 (집필: 이영빈)</title>
+      <link>https://legato-user-group.github.io/tensor2silicon-lab/ch04/</link>
+      <guid isPermaLink="true">https://legato-user-group.github.io/tensor2silicon-lab/ch04/</guid>
+      <description>GPU, TPU, NPU/LPU 아키텍처 비교 기준 — 연산 유닛, 메모리 계층, 제어 모델 · 핵심 질문: GPU, TPU, NPU/LPU 등 서로 다른 가속기 아키텍처와 프로그래밍 모델을 어떤 기준으로 비교할까?</description>
+      <dc:creator>이영빈 (Youngbin Lee, yblee)</dc:creator>
+      <pubDate>Sun, 29 Nov 2026 00:27:03 GMT</pubDate>
+    </item>
+    <item>
+      <title>[15분 핵심 압축] Chapter 04. xPU를 어떻게 비교할 것인가 (Core Digest)</title>
+      <link>https://legato-user-group.github.io/tensor2silicon-lab/ch04/guide.html</link>
+      <guid isPermaLink="true">https://legato-user-group.github.io/tensor2silicon-lab/ch04/guide.html</guid>
+      <description>15분 핵심 요약 — GPU, TPU, NPU/LPU 아키텍처 비교 기준 — 연산 유닛, 메모리 계층, 제어 모델 수식·비교표·손계산·코드 총정리</description>
+      <dc:creator>이영빈 (Youngbin Lee, yblee)</dc:creator>
+      <pubDate>Sun, 29 Nov 2026 00:27:03 GMT</pubDate>
+    </item>
+    <item>
+      <title>Chapter 05. Python에서 Triton 커널로 — 전체 심화 본문 (집필: 이영빈)</title>
+      <link>https://legato-user-group.github.io/tensor2silicon-lab/ch05/</link>
+      <guid isPermaLink="true">https://legato-user-group.github.io/tensor2silicon-lab/ch05/</guid>
+      <description>1D 블록 프로그래밍(tl.arange, mask), Fused Online Softmax, 온칩 SRAM 재사용 · 핵심 질문: Python 기반 커널 DSL(Triton)로 블록 단위 프로그래밍과 메모리 접근을 어떻게 제어할까?</description>
+      <dc:creator>이영빈 (Youngbin Lee, yblee)</dc:creator>
+      <pubDate>Sun, 29 Nov 2026 00:27:03 GMT</pubDate>
+    </item>
+    <item>
+      <title>[15분 핵심 압축] Chapter 05. Python에서 Triton 커널로 (Core Digest)</title>
+      <link>https://legato-user-group.github.io/tensor2silicon-lab/ch05/guide.html</link>
+      <guid isPermaLink="true">https://legato-user-group.github.io/tensor2silicon-lab/ch05/guide.html</guid>
+      <description>15분 핵심 요약 — 1D 블록 프로그래밍(tl.arange, mask), Fused Online Softmax, 온칩 SRAM 재사용 수식·비교표·손계산·코드 총정리</description>
+      <dc:creator>이영빈 (Youngbin Lee, yblee)</dc:creator>
+      <pubDate>Sun, 29 Nov 2026 00:27:03 GMT</pubDate>
+    </item>
+    <item>
+      <title>Chapter 06. Tiled MatMul과 컴파일 과정 — 전체 심화 본문 (집필: 이영빈)</title>
+      <link>https://legato-user-group.github.io/tensor2silicon-lab/ch06/</link>
+      <guid isPermaLink="true">https://legato-user-group.github.io/tensor2silicon-lab/ch06/</guid>
+      <description>2D 포인터 브로드캐스팅, L2 Grouped Ordering, Autotune, 다단계 IR(TTIR→TTGIR→PTX→SASS) · 핵심 질문: Python으로 작성한 2D Tiled MatMul 커널은 어떻게 데이터를 재사용하며, 어떤 컴파일 단계를 거쳐 GPU 기계어가 될까?</description>
+      <dc:creator>이영빈 (Youngbin Lee, yblee)</dc:creator>
+      <pubDate>Sun, 29 Nov 2026 00:27:03 GMT</pubDate>
+    </item>
+    <item>
+      <title>[15분 핵심 압축] Chapter 06. Tiled MatMul과 컴파일 과정 (Core Digest)</title>
+      <link>https://legato-user-group.github.io/tensor2silicon-lab/ch06/guide.html</link>
+      <guid isPermaLink="true">https://legato-user-group.github.io/tensor2silicon-lab/ch06/guide.html</guid>
+      <description>15분 핵심 요약 — 2D 포인터 브로드캐스팅, L2 Grouped Ordering, Autotune, 다단계 IR(TTIR→TTGIR→PTX→SASS) 수식·비교표·손계산·코드 총정리</description>
+      <dc:creator>이영빈 (Youngbin Lee, yblee)</dc:creator>
+      <pubDate>Sun, 29 Nov 2026 00:27:03 GMT</pubDate>
+    </item>
+  </channel>
+</rss>
